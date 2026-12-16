@@ -1,4 +1,5 @@
 import express from "express";
+import { authLimiter } from "../utils/rateLimiters.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { verifyToken } from "../utils/verifyToken.js";
 import {
@@ -10,8 +11,8 @@ import {
 
 const router = express.Router();
 
-router.post("/register", asyncHandler(register));
-router.post("/login", asyncHandler(login));
+router.post("/register", authLimiter, asyncHandler(register));
+router.post("/login", authLimiter, asyncHandler(login));
 router.get("/verify-token", verifyToken, verifyTokenSuccess);
 router.get("/logout", verifyToken, logout);
 

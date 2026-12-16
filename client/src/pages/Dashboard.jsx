@@ -7,6 +7,7 @@ import ModeratorRemoveModal from '../components/ModeratorRemoveModal.jsx';
 import api from '../config/api.js';
 import BanUserModal from './BanUserModal.jsx';
 import { IoCloseCircleOutline } from 'react-icons/io5';
+import { Search, SearchX, CloudOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, currentUserId, role }) => {
@@ -24,6 +25,8 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
     const [deletingId, setDeletingId] = useState(null);
     const [banUser, setBanUser] = useState(null);
+    const [loadError, setLoadError] = useState(false);
+    const [retryTick, setRetryTick] = useState(0);
 
     const handleUpvote = async (materialId) => {
         try {
@@ -94,6 +97,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
 
         const fetchMaterials = async () => {
             setLoading(true);
+            setLoadError(false);
             try {
                 const res = await api.get(`/materials?${query}`);
                 if (activeQueryRef.current !== query) return;
@@ -108,13 +112,14 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 setMaterialList(prev => [...prev, ...newMaterials]);
             } catch (err) {
                 console.error(err);
+                if (activeQueryRef.current === query) setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchMaterials();
-    }, [page, filters, sortByRecent]);
+    }, [page, filters, sortByRecent, retryTick]);
 
     useEffect(() => {
         if (loading || !hasMore || !lastMaterialRef.current) return;
@@ -135,14 +140,20 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     }, [loading, hasMore, materialList]);
 
     return (
-        <div className="p-4 space-y-6 bg-zinc-50 dark:bg-zinc-900 min-h-screen transition-colors duration-300">
-            <div className="relative mb-4">
+        <div className="max-w-6xl mx-auto p-4 space-y-6">
+            <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Browse study materials</h1>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Filter by program, branch and semester, or search by keyword.</p>
+            </div>
+            <div className="relative">
+                <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
                 <input
                     type="text"
-                    placeholder="Search materials by title or tags..."
+                    placeholder="Search by title or description…"
+                    aria-label="Search materials"
                     value={filters.search}
                     onChange={handleSearchChange}
-                    className="w-full p-2 pl-4 pr-10 rounded-lg border dark:border-white/10 dark:bg-zinc-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full py-3 pl-11 pr-10 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900/70 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition"
                 />
                 {filters.search && (
                     <button
@@ -172,18 +183,39 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 setModRemoveMaterialId={setModRemoveMaterialId}
             />
 
-            <div className="grid grid-cols-1 gap-6">
-                {!loading && materialList.length === 0 ? (
-                    <div className="text-center py-10 col-span-full bg-white dark:bg-zinc-800 rounded-xl shadow-md">
-                        <p className="text-gray-600 dark:text-gray-300">
-                            No materials found{filters.search ? ` for "${filters.search}"` : ""}.
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                {loadError && materialList.length === 0 ? (
+                    <div className="text-center py-14 col-span-full surface">
+                        <CloudOff className="mx-auto text-zinc-400 mb-3" size={36} />
+                        <p className="font-medium">Couldn't load materials</p>
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">The server may be waking up or offline. Please try again.</p>
+                        <button onClick={() => { setRetryTick(t => t + 1); }} className="btn-primary mt-4">Try again</button>
+                    </div>
+                ) : loading && materialList.length === 0 ? (
+                    Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="p-3 sm:p-4">
+                            <div className="surface p-5 min-h-[260px] space-y-3">
+                                <div className="skeleton h-5 w-2/3" />
+                                <div className="skeleton h-3 w-full" />
+                                <div className="skeleton h-3 w-5/6" />
+                                <div className="skeleton h-3 w-1/3 mt-6" />
+                                <div className="flex gap-2 pt-10"><div className="skeleton h-9 w-24" /><div className="skeleton h-9 w-24" /></div>
+                            </div>
+                        </div>
+                    ))
+                ) : !loading && materialList.length === 0 ? (
+                    <div className="text-center py-14 col-span-full surface">
+                        <SearchX className="mx-auto text-zinc-400 mb-3" size={36} />
+                        <p className="font-medium">
+                            No materials found{filters.search ? ` for "${filters.search}"` : ""}
                         </p>
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Try different filters, or be the first to upload one.</p>
                         {filters.search && (
                             <button
                                 onClick={() => {
                                     setFilters(prev => ({ ...prev, search: "" }));
                                 }}
-                                className="mt-3 px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-gray-700 dark:text-gray-100 rounded-lg"
+                                className="btn-secondary mt-4"
                             >
                                 Clear Search
                             </button>
@@ -213,7 +245,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 )}
             </div>
 
-            {loading && <p className="text-center text-gray-500 dark:text-gray-400">Loading...</p>}
+            {loading && materialList.length > 0 && <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">Loading more…</p>}
             {!loading && !hasMore && !filters.search && materialList.length > 0 && (
                 <p className="text-center text-gray-400 dark:text-gray-500">No more materials.</p>
             )}

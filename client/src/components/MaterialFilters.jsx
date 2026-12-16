@@ -70,7 +70,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
             {openDropdown === field && (
                 <div className="absolute z-30 mt-1 w-full max-h-40 overflow-y-auto bg-white dark:bg-[#1e293b] border border-gray-300 dark:border-gray-600 rounded shadow-lg">
                     <div
-                        className={`px-3 py-2 cursor-pointer text-sm hover:bg-blue-100 dark:hover:bg-[#334155] ${filters[field] === 'all' ? 'bg-blue-100 dark:bg-[#334155] text-blue-700 dark:text-blue-400 font-semibold' : 'dark:text-gray-200'
+                        className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-[#334155] ${filters[field] === 'all' ? 'bg-indigo-50 dark:bg-[#334155] text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
                             }`}
                         onClick={() => handleChange(field, 'all')}
                     >
@@ -79,7 +79,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                     {options.map((val, i) => (
                         <div
                             key={i}
-                            className={`px-3 py-2 cursor-pointer text-sm hover:bg-blue-100 dark:hover:bg-[#334155] ${filters[field] === val ? 'bg-blue-100 dark:bg-[#334155] text-blue-700 dark:text-blue-400 font-semibold' : 'dark:text-gray-200'
+                            className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-[#334155] ${filters[field] === val ? 'bg-indigo-50 dark:bg-[#334155] text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
                                 }`}
                             onClick={() => handleChange(field, val)}
                         >
@@ -98,8 +98,8 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                 <button
                     ref={buttonRef}
                     className={`text-sm font-medium border px-3 py-1 rounded flex items-center gap-1 transition ${showMobileFilters
-                        ? 'bg-blue-600 text-white border-blue-600 shadow'
-                        : 'text-blue-600 bg-white dark:bg-[#1f2937] dark:text-blue-400 border-blue-600 hover:bg-blue-50 dark:hover:bg-[#2a3342]'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow'
+                        : 'text-indigo-600 bg-white dark:bg-[#1f2937] dark:text-indigo-400 border-indigo-600 hover:bg-indigo-50 dark:hover:bg-[#2a3342]'
                         }`}
                     onClick={() => setShowMobileFilters(prev => !prev)}
                 >
@@ -113,7 +113,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                     <button
                         onClick={() => !sortByRecent && toggleSort()}
                         className={`px-2.5 py-1 text-xs rounded font-medium border ${sortByRecent
-                            ? 'bg-blue-600 text-white border-blue-600'
+                            ? 'bg-indigo-600 text-white border-indigo-600'
                             : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                             }`}
                     >
@@ -122,7 +122,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                     <button
                         onClick={() => sortByRecent && toggleSort()}
                         className={`px-2.5 py-1 text-xs rounded font-medium border ${!sortByRecent
-                            ? 'bg-blue-600 text-white border-blue-600'
+                            ? 'bg-indigo-600 text-white border-indigo-600'
                             : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                             }`}
                     >
@@ -163,7 +163,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                         <button
                             onClick={() => !sortByRecent && toggleSort()}
                             className={`px-4 py-2 text-sm rounded font-medium border ${sortByRecent
-                                ? 'bg-blue-600 text-white border-blue-600'
+                                ? 'bg-indigo-600 text-white border-indigo-600'
                                 : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                                 }`}
                         >
@@ -172,7 +172,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                         <button
                             onClick={() => sortByRecent && toggleSort()}
                             className={`px-4 py-2 text-sm rounded font-medium border ${!sortByRecent
-                                ? 'bg-blue-600 text-white border-blue-600'
+                                ? 'bg-indigo-600 text-white border-indigo-600'
                                 : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                                 }`}
                         >

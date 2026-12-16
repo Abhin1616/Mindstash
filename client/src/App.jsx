@@ -17,6 +17,8 @@ import api from './config/api.js';
 import { toast } from 'react-hot-toast';
 import ModDashboard from './pages/ModDashboard.jsx';
 import ModerationUsers from './pages/ModerationUsers.jsx';
+import Landing from './pages/Landing.jsx';
+import Footer from './components/Footer.jsx';
 
 const App = () => {
   const navigate = useNavigate();
@@ -34,6 +36,7 @@ const App = () => {
   const [notifications, setNotifications] = useState([]);
   const [role, setRole] = useState([]);
   const [isBanned, setIsBanned] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const banHandledRef = useRef(false);
 
   const toggleSort = () => setSortByRecent(prev => !prev);
@@ -62,6 +65,8 @@ const App = () => {
         setRole(null);
         setIsBanned(false);
         setLoggedIn(false);
+      } finally {
+        setAuthChecked(true);
       }
     };
 
@@ -141,7 +146,7 @@ const App = () => {
 
     fetchNotifications(); // Initial fetch
 
-    const interval = setInterval(fetchNotifications, 10000); // Poll every 10s
+    const interval = setInterval(fetchNotifications, 30000); // Poll every 30s
     return () => clearInterval(interval);
   }, [loggedIn]);
 
@@ -160,10 +165,29 @@ const App = () => {
         setRole={setRole}
       />
 
-      <main className="pt-16 px-2 sm:px-4 md:px-6 lg:px-8 pb-12">
+      <main className="pt-16 px-2 sm:px-4 md:px-6 lg:px-8 pb-12 min-h-[calc(100vh-8rem)]">
         <Routes>
           <Route
             path="/"
+            element={
+              !authChecked ? null : loggedIn ? (
+              <Dashboard
+                key={role}
+                role={role}
+                programs={programs}
+                filters={filters}
+                sortByRecent={sortByRecent}
+                setFilters={setFilters}
+                toggleSort={toggleSort}
+                currentUserId={currentUserId}
+              />
+              ) : (
+                <Landing />
+              )
+            }
+          />
+          <Route
+            path="/browse"
             element={
               <Dashboard
                 key={role}
@@ -216,6 +240,7 @@ const App = () => {
           <Route path="/ask-ai" element={<Chat />} />
         </Routes>
       </main>
+      <Footer />
     </div>
   );
 };

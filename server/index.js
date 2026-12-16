@@ -1,7 +1,9 @@
+import dns from "node:dns";
 import express from "express";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import cors from "cors";
+import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import multer from "multer";
 import passport from "passport";
@@ -9,11 +11,17 @@ import RULES from "./config/rules.js";
 import routes from "./routes/index.js";
 import { storage } from "./cloudinary/index.js";
 import PROGRAMS from "./config/programs.js";
+import { globalLimiter } from "./utils/rateLimiters.js";
 
 
 // Load env variables
 if (process.env.NODE_ENV !== "production") {
     dotenv.config();
+}
+// Some networks/ISPs block the DNS SRV lookup that mongodb+srv:// needs (ECONNREFUSED querySrv).
+// Set DNS_SERVERS=8.8.8.8,1.1.1.1 in .env to work around it.
+if (process.env.DNS_SERVERS) {
+    dns.setServers(process.env.DNS_SERVERS.split(",").map((s) => s.trim()));
 }
 import "./googleAuth/index.js";
 import completeProfileRoutes from "./routes/completeProfileRoutes.js";
@@ -25,10 +33,11 @@ const PORT = process.env.PORT || 3000;
 const MONGODB_URL = process.env.MONGODB_URL;
 
 // Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
-const allowedOrigins = [process.env.CLIENT_ORIGIN, 'http://localhost:5173']
+const allowedOrigins = [process.env.CLIENT_ORIGIN, 'http://localhost:5173'].filter(Boolean);
 
 app.use(cors({
     origin: allowedOrigins,
@@ -56,6 +65,9 @@ app.get("/programs", (req, res) => {
     res.status(200).json(PROGRAMS);
 })
 
+app.get("/health", (req, res) => res.json({ status: "ok" }));
+
+app.use(globalLimiter);
 app.use(completeProfileRoutes);
 app.use(routes);
 

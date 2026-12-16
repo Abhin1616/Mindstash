@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Sparkles, FileText, Image as ImageIcon } from 'lucide-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import getDownloadUrl from '../utils/getDownloadUrl';
@@ -55,15 +56,18 @@ const MaterialCard = ({
             transition={{ duration: 0.3, ease: 'easeOut' }}
             viewport={{ once: true }}
         >
-            <div className="relative bg-white/80 dark:bg-[#111827cc] backdrop-blur-md border border-gray-200 dark:border-white/10 shadow-md dark:shadow-lg hover:shadow-lg dark:hover:shadow-xl rounded-2xl p-5 flex flex-col justify-between min-h-[260px] transition-all duration-300 group">
+            <div className="relative surface p-5 flex flex-col justify-between min-h-[260px] hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-300 group">
 
                 {/* Title & Type */}
                 <div className="flex justify-between items-start mb-1">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white max-w-[80%] leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-300 break-words">
                         {title}
                     </h3>
-                    <span className="text-xs bg-gray-800 text-white px-2 py-0.5 rounded-full uppercase tracking-wide font-semibold">
-                        {fileType?.toUpperCase() || 'FILE'}
+                    <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wide font-semibold ${fileType === 'image'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+                        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300'}`}>
+                        {fileType === 'image' ? <ImageIcon size={12} /> : <FileText size={12} />}
+                        {fileType || 'file'}
                     </span>
                 </div>
 
@@ -110,8 +114,10 @@ const MaterialCard = ({
 
 
                 {/* Program Info */}
-                <div className="text-xs italic text-gray-400 dark:text-gray-500 mb-3">
-                    {program} • {branch} • Semester {semester}
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                    {[program, branch, `Sem ${semester}`].map((t) => (
+                        <span key={t} className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-400">{t}</span>
+                    ))}
                 </div>
 
                 {/* Actions */}
@@ -121,7 +127,7 @@ const MaterialCard = ({
                         <button
                             onClick={() => setPreviewMaterial(material)}
                             disabled={isDeleting}
-                            className="px-3 py-2 text-sm rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition disabled:opacity-50"
+                            className="btn-primary !px-3 !py-2"
                         >
                             <ArrowUpRight size={16} className="inline mr-1" />
                             Preview
@@ -138,17 +144,27 @@ const MaterialCard = ({
                                 document.body.removeChild(link);
                             }}
                             disabled={isDeleting}
-                            className="px-3 py-2 text-sm rounded-xl bg-green-600 text-white hover:bg-green-700 transition disabled:opacity-50"
+                            className="btn-secondary !px-3 !py-2"
                         >
                             <Download size={16} className="inline mr-1" />
                             Download
                         </button>
 
+                        {currentUserId && (
+                            <Link
+                                to={`/chat?material=${_id}&title=${encodeURIComponent(title)}`}
+                                className="btn !px-3 !py-2 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
+                                title="Summarize or quiz yourself on this material"
+                            >
+                                <Sparkles size={16} /> Ask AI
+                            </Link>
+                        )}
+
                         {!isUploader && role !== 'moderator' && (
                             <button
                                 onClick={onReport}
                                 disabled={!currentUserId || isDeleting}
-                                className="px-3 py-2 text-sm rounded-xl bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 transition disabled:opacity-50"
+                                className="btn-danger !px-3 !py-2"
                             >
                                 <Flag size={16} className="inline mr-1" />
                                 Report
@@ -187,8 +203,6 @@ const MaterialCard = ({
                             }
                         }}
                         whileTap={{ scale: 1.2 }}
-                        animate={hasUpvoted ? { scale: [1, 1.05, 1] } : {}}
-                        transition={hasUpvoted ? { repeat: Infinity, duration: 1.5, ease: 'easeInOut' } : {}}
                         disabled={!currentUserId || isDeleting || isLocked}
                         className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium transition ${hasUpvoted
                             ? 'bg-indigo-600 text-white hover:bg-indigo-700'

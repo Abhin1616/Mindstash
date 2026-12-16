@@ -1,4 +1,5 @@
 import Material from "../models/Material.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import UserModel from "../models/User.js";
 import { cloudinary } from "../cloudinary/index.js";
 import validate from "../utils/validate.js";
@@ -144,16 +145,16 @@ export const getMaterials = async (req, res) => {
     if (!isNaN(semesterNum)) filter.semester = semesterNum;
 
     // Search logic
-    if (search) {
-        const searchWords = search.trim().split(/\s+/);
+    if (typeof search === "string" && search.trim()) {
+        const searchWords = search.trim().slice(0, 100).split(/\s+/).slice(0, 6);
         filter.$or = searchWords.flatMap(word => ([
-            { title: { $regex: word, $options: 'i' } },
-            { description: { $regex: word, $options: 'i' } }
+            { title: { $regex: escapeRegex(word), $options: 'i' } },
+            { description: { $regex: escapeRegex(word), $options: 'i' } }
         ]));
     }
 
-    const pageNum = Number(page);
-    const limitNum = Number(limit);
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
     // Sort: "top"

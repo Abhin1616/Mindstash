@@ -34,7 +34,8 @@ Live at: [https://mindstash.vercel.app](https://mindstash.vercel.app)
 | ⬆️ Upvote System                             | ✅     |
 | 🚨 Report Materials with Cooldown            | ✅     |
 | 👨‍⚖️ Moderator Handling + Notification        | ✅     |
-| 🧠 AI Chatbot (Gemini via Google API)        | ✅     |
+| 🧠 AI Assistant: summaries, quizzes, flashcards from any note | ✅ |
+| 🔒 Rate limiting, helmet, input hardening    | ✅     |
 | 🔔 Notification Center for User Feedback     | ✅     |
 | 📄 PDF Preview & File Download Support       | ✅     |
 | ✨ Easily Forkable for Any University         | ✅     |
@@ -79,13 +80,36 @@ const PROGRAMS = [
 
 ---
 
-## 🤖 AI Chat Integration
+## 🤖 AI Study Assistant
 
-The chatbot is powered by **Gemini Pro**:
+Powered by Google Gemini (`@google/generative-ai`, model set via `GEMINI_MODEL`, default `gemini-2.5-flash`).
 
-- Users can ask academic questions.
-- Secured via JWT authentication.
-- Integrated using `@google/generative-ai` with model `gemini-2.0-pro`.
+- **Material-aware:** attach any PDF or image from the platform (or click **Ask AI** on a card) and get a revision **summary**, a **quiz** or **flashcards**, or ask follow-up questions about it.
+- **Conversation memory:** the last 10 turns are sent with each request.
+- **Server-side prompts:** quick actions use fixed prompt templates, so the client can't inject arbitrary instructions.
+- **Cost protection:** JWT-only, banned users blocked, 8 requests/min per user, 2000-character messages, 10 MB file cap.
+
+---
+
+## 🔒 Security
+
+- `helmet` security headers, CORS restricted to the configured client origin
+- `express-rate-limit`: global, login/register (brute-force) and AI-specific limits
+- Search input is regex-escaped (prevents ReDoS / regex injection); pagination `limit` is capped
+- JSON/body size limits, Joi validation on all write endpoints
+- JWT in `httpOnly`, `secure`, `SameSite=None` cookies; role-based access for moderators
+
+---
+
+## 🧱 Architecture
+
+```
+client/  React + Vite + Tailwind (Vercel)
+server/  Express 5 API (controllers / routes / joiSchemas / utils)
+         MongoDB (Mongoose) · Cloudinary (files) · Gemini (AI)
+```
+
+Run server tests with `cd server && npm test`.
 
 ---
 
@@ -113,6 +137,13 @@ MONGODB_URL=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 JWT_EXPIRES_IN=7d
 GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-2.5-flash        # optional
+CLIENT_ORIGIN=http://localhost:5173
+CLOUDINARY_CLOUD_NAME=...
+CLOUDINARY_KEY=...
+CLOUDINARY_SECRET=...
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
 ```
 
 Start the backend:
@@ -126,6 +157,7 @@ npm run dev
 ```bash
 cd client
 npm install
+echo "VITE_API_URL=http://localhost:3000" > .env
 npm run dev
 ```
 
