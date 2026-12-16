@@ -118,18 +118,14 @@ const CompleteProfile = ({ programs, setLoggedIn, setCurrentUserId }) => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-zinc-50 dark:bg-zinc-950 relative overflow-hidden">
-            {/* Background glow */}
-            <div className="absolute inset-0 flex justify-center items-center pointer-events-none">
-                <div className="w-[600px] h-[600px] bg-gradient-to-br from-blue-500 to-purple-500 opacity-20 dark:opacity-15 rounded-full blur-3xl" />
-            </div>
+        <div className="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden">
 
             <motion.form
                 onSubmit={handleSubmit}
                 initial={{ opacity: 0, y: 40, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.5, ease: "easeOut" }}
-                className="relative w-full max-w-md bg-white dark:bg-zinc-800 border dark:border-white/10 shadow-xl rounded-2xl p-6 space-y-6 z-10 backdrop-blur-md"
+                className="relative w-full max-w-md bg-white dark:bg-zinc-800 border dark:border-white/10 rounded-xl p-6 space-y-6 z-10"
             >
                 <h1 className="text-2xl font-semibold text-center mb-4 text-gray-800 dark:text-white">
                     Complete Your Profile

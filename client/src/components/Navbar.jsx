@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Bell, Menu, X, Upload, GraduationCap } from "lucide-react";
+import { Bell, Menu, X, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../config/api";
 
@@ -80,13 +80,10 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
     );
 
     return (
-        <header className="fixed top-0 inset-x-0 z-50 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-lg border-b border-zinc-200 dark:border-white/10">
+        <header className="fixed top-0 inset-x-0 z-50 bg-[#f7f3ea]/90 dark:bg-gray-950/90 backdrop-blur border-b border-gray-300/70 dark:border-white/10">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                <Link to="/" className="flex items-center gap-2 font-bold text-lg tracking-tight">
-                    <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
-                        <GraduationCap size={18} />
-                    </span>
-                    <span>Mind<span className="text-indigo-600 dark:text-indigo-400">Stash</span></span>
+                <Link to="/" className="font-serif text-2xl font-semibold tracking-tight leading-none" style={{ fontVariationSettings: '"opsz" 72' }}>
+                    mindstash<span className="text-indigo-600 dark:text-indigo-400">.</span>
                 </Link>
 
                 {/* Desktop */}

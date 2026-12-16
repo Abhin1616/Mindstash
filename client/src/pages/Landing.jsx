@@ -1,109 +1,122 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Upload, Search, Sparkles, ShieldCheck, ThumbsUp, Layers, ArrowRight, GraduationCap } from "lucide-react";
-
-const features = [
-    { icon: Layers, title: "Organised like your syllabus", text: "Every note is filed by Program, Branch and Semester, so you find what you need in seconds, not scrolling through group chats." },
-    { icon: Sparkles, title: "AI that reads your notes", text: "Attach any PDF or image and get a revision summary, a practice quiz or flashcards. Ask follow-up questions about it." },
-    { icon: ThumbsUp, title: "Best notes rise to the top", text: "Students upvote what actually helped. Sort by top-rated to skip the noise." },
-    { icon: ShieldCheck, title: "Moderated and safe", text: "Reporting, moderator review and bans keep spam and low-quality uploads out." },
-];
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import dayjs from "dayjs";
+import relativeTime from "dayjs/plugin/relativeTime";
+import { Search, ArrowRight } from "lucide-react";
+import api from "../config/api";
+dayjs.extend(relativeTime);
 
 const steps = [
-    { icon: Search, title: "Find", text: "Filter by program, branch and semester, or search by keyword." },
-    { icon: Sparkles, title: "Study", text: "Preview the file, then let AI summarize it or quiz you." },
-    { icon: Upload, title: "Share", text: "Upload your own notes and help the next batch." },
+    { n: "1", title: "Find", text: "Filter by program, branch and semester, or search for a subject by name." },
+    { n: "2", title: "Study", text: "Preview a note right in the page. Log in and the AI can summarise it or turn it into a quiz." },
+    { n: "3", title: "Contribute", text: "Upload a PDF or a clear photo of your notes, so the next batch doesn't start from zero." },
 ];
 
-const fade = (i = 0) => ({
-    initial: { opacity: 0, y: 16 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, margin: "-60px" },
-    transition: { duration: 0.45, delay: i * 0.08, ease: "easeOut" },
-});
+export default function Landing({ programs = [], setFilters }) {
+    const navigate = useNavigate();
+    const [query, setQuery] = useState("");
+    const [recent, setRecent] = useState([]);
 
-export default function Landing() {
+    useEffect(() => {
+        api.get("/materials", { params: { sort: "recent", limit: 5 } })
+            .then((res) => setRecent(res.data?.materials || []))
+            .catch(() => setRecent([]));
+    }, []);
+
+    const go = (patch) => {
+        setFilters((f) => ({ ...f, program: "all", branch: "all", semester: "all", search: "", ...patch }));
+        navigate("/browse");
+    };
+
+    const submit = (e) => {
+        e.preventDefault();
+        go({ search: query.trim() });
+    };
+
     return (
-        <div className="-mx-2 sm:-mx-4 md:-mx-6 lg:-mx-8 -mt-0">
+        <div className="max-w-4xl mx-auto px-4">
             {/* Hero */}
-            <section className="relative overflow-hidden">
-                <div aria-hidden className="absolute inset-0 -z-10">
-                    <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-indigo-500/20 blur-3xl" />
-                    <div className="absolute top-40 right-0 w-[400px] h-[300px] rounded-full bg-violet-500/10 blur-3xl" />
-                </div>
-                <div className="max-w-5xl mx-auto px-4 pt-16 pb-20 sm:pt-24 sm:pb-28 text-center">
-                    <motion.span {...fade()} className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">
-                        <GraduationCap size={14} /> Built for KTU, easy to fork for any university
-                    </motion.span>
-                    <motion.h1 {...fade(1)} className="mt-6 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05]">
-                        Study notes, <span className="bg-gradient-to-r from-indigo-600 to-violet-500 bg-clip-text text-transparent">shared by students</span>, understood by AI.
-                    </motion.h1>
-                    <motion.p {...fade(2)} className="mt-6 text-base sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto">
-                        Find the right notes for your semester, then turn any PDF into a summary, a quiz or flashcards. Free, and made by students for students.
-                    </motion.p>
-                    <motion.div {...fade(3)} className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
-                        <Link to="/browse" className="btn-primary px-6 py-3 text-base">Browse notes <ArrowRight size={18} /></Link>
-                        <Link to="/auth" className="btn-secondary px-6 py-3 text-base">Create free account</Link>
-                    </motion.div>
+            <section className="pt-14 sm:pt-24 pb-14">
+                <p className="eyebrow mb-5">Notes, question papers and syllabus, shared by students</p>
+                <h1 className="text-5xl sm:text-7xl font-semibold leading-[1.02] max-w-3xl">
+                    Find the notes you need <span className="hl">before the exam.</span>
+                </h1>
+                <p className="mt-6 text-lg text-gray-700 dark:text-gray-300 max-w-xl leading-relaxed">
+                    Search by subject, or pick your program and semester. Everything here was uploaded by another student, so it's the stuff people actually studied from.
+                </p>
 
-                    {/* Product preview */}
-                    <motion.div {...fade(4)} className="mt-14 mx-auto max-w-2xl text-left surface shadow-2xl shadow-indigo-500/10 p-4 sm:p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="w-2.5 h-2.5 rounded-full bg-red-400" /><span className="w-2.5 h-2.5 rounded-full bg-amber-400" /><span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                            <span className="ml-2 text-xs text-zinc-500">AI Study Assistant</span>
-                        </div>
-                        <div className="space-y-3 text-sm">
-                            <div className="flex justify-end"><div className="bg-indigo-600 text-white rounded-2xl rounded-br-md px-4 py-2">Summarize this material</div></div>
-                            <div className="bg-zinc-100 dark:bg-zinc-800 rounded-2xl rounded-bl-md px-4 py-3 space-y-1.5">
-                                <p className="font-semibold">Module 3 · Process Scheduling</p>
-                                <ul className="list-disc pl-5 text-zinc-600 dark:text-zinc-300 space-y-0.5">
-                                    <li>FCFS, SJF, Round Robin and Priority compared</li>
-                                    <li>Gantt chart method for waiting and turnaround time</li>
-                                    <li>Likely 7-mark question: compare RR and SJF</li>
-                                </ul>
-                            </div>
-                        </div>
-                        <p className="mt-3 text-[11px] text-zinc-400">Illustrative example of the assistant's output.</p>
-                    </motion.div>
-                </div>
+                <form onSubmit={submit} className="mt-8 flex max-w-xl border-2 border-gray-900 dark:border-gray-100 rounded-lg bg-white dark:bg-gray-900 overflow-hidden focus-within:ring-2 focus-within:ring-indigo-600/60">
+                    <label htmlFor="home-search" className="sr-only">Search notes</label>
+                    <Search size={20} className="self-center ml-4 text-gray-500" />
+                    <input
+                        id="home-search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="e.g. Engineering Physics module 1"
+                        className="flex-1 min-w-0 bg-transparent px-3 py-4 outline-none placeholder:text-gray-400"
+                    />
+                    <button type="submit" className="px-6 bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900 font-medium hover:bg-indigo-700 dark:hover:bg-indigo-200 transition-colors">
+                        Search
+                    </button>
+                </form>
+
+                {programs.length > 0 && (
+                    <p className="mt-5 text-sm text-gray-600 dark:text-gray-400">
+                        Or browse by program:{" "}
+                        {programs.map((p, i) => (
+                            <React.Fragment key={p.name}>
+                                {i > 0 && <span className="mx-1.5 text-gray-400">·</span>}
+                                <button onClick={() => go({ program: p.name })} className="underline underline-offset-4 decoration-gray-400 hover:decoration-indigo-600 hover:text-gray-900 dark:hover:text-white">
+                                    {p.name}
+                                </button>
+                            </React.Fragment>
+                        ))}
+                    </p>
+                )}
             </section>
 
-            {/* Features */}
-            <section className="max-w-6xl mx-auto px-4 py-16">
-                <motion.h2 {...fade()} className="text-2xl sm:text-3xl font-bold text-center">Everything you need to revise faster</motion.h2>
-                <div className="mt-10 grid sm:grid-cols-2 gap-5">
-                    {features.map(({ icon: Icon, title, text }, i) => (
-                        <motion.div key={title} {...fade(i)} className="surface p-6 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition">
-                            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-4"><Icon size={20} /></div>
-                            <h3 className="font-semibold text-lg">{title}</h3>
-                            <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">{text}</p>
-                        </motion.div>
-                    ))}
-                </div>
-            </section>
+            {/* Recent uploads (real data) */}
+            {recent.length > 0 && (
+                <section className="py-10 border-t border-gray-300/70 dark:border-white/10">
+                    <div className="flex items-baseline justify-between mb-2">
+                        <h2 className="text-2xl font-semibold">Just uploaded</h2>
+                        <Link to="/browse" className="text-sm inline-flex items-center gap-1 underline underline-offset-4 decoration-gray-400 hover:decoration-indigo-600">
+                            See all <ArrowRight size={14} />
+                        </Link>
+                    </div>
+                    <ul>
+                        {recent.map((m) => (
+                            <li key={m._id} className="border-b border-gray-200 dark:border-white/10 last:border-0">
+                                <button onClick={() => go({ search: m.title })} className="w-full text-left py-4 flex items-baseline justify-between gap-4 group">
+                                    <span className="min-w-0">
+                                        <span className="block font-serif text-lg font-medium truncate group-hover:text-indigo-700 dark:group-hover:text-indigo-300">{m.title}</span>
+                                        <span className="eyebrow">{m.program} · {m.branch} · Sem {m.semester}</span>
+                                    </span>
+                                    <span className="shrink-0 text-sm text-gray-500">{dayjs(m.createdAt).fromNow()}</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             {/* How it works */}
-            <section className="max-w-5xl mx-auto px-4 py-16">
-                <motion.h2 {...fade()} className="text-2xl sm:text-3xl font-bold text-center">How it works</motion.h2>
-                <div className="mt-10 grid sm:grid-cols-3 gap-6">
-                    {steps.map(({ icon: Icon, title, text }, i) => (
-                        <motion.div key={title} {...fade(i)} className="text-center">
-                            <div className="mx-auto w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20"><Icon size={22} /></div>
-                            <h3 className="mt-4 font-semibold">{i + 1}. {title}</h3>
-                            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{text}</p>
-                        </motion.div>
+            <section className="py-14 border-t border-gray-300/70 dark:border-white/10">
+                <div className="grid sm:grid-cols-3 gap-10">
+                    {steps.map((s) => (
+                        <div key={s.n}>
+                            <div className="font-serif text-5xl text-indigo-600 dark:text-indigo-400 leading-none">{s.n}</div>
+                            <h3 className="mt-3 text-xl font-semibold">{s.title}</h3>
+                            <p className="mt-1.5 text-gray-700 dark:text-gray-300 leading-relaxed">{s.text}</p>
+                        </div>
                     ))}
                 </div>
             </section>
 
-            {/* CTA */}
-            <section className="max-w-4xl mx-auto px-4 pb-20">
-                <motion.div {...fade()} className="rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-center px-6 py-12 shadow-xl shadow-indigo-600/20">
-                    <h2 className="text-2xl sm:text-3xl font-bold">Got good notes? Help the next batch.</h2>
-                    <p className="mt-2 text-indigo-100">Upload a PDF or photo in under a minute.</p>
-                    <Link to="/auth" className="mt-6 inline-flex items-center gap-2 bg-white text-indigo-700 font-medium px-6 py-3 rounded-xl hover:bg-indigo-50 transition active:scale-[0.98]">Get started <ArrowRight size={18} /></Link>
-                </motion.div>
+            {/* Close */}
+            <section className="py-14 border-t border-gray-300/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <p className="font-serif text-2xl sm:text-3xl font-medium max-w-md">Got notes that helped you? Pass them on.</p>
+                <Link to="/auth" className="btn-primary self-start sm:self-auto px-6 py-3">Log in to upload <ArrowRight size={16} /></Link>
             </section>
         </div>
     );

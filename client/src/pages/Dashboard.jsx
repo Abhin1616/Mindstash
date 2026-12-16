@@ -140,10 +140,10 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     }, [loading, hasMore, materialList]);
 
     return (
-        <div className="max-w-6xl mx-auto p-4 space-y-6">
+        <div className="max-w-4xl mx-auto px-4 pt-8 space-y-6">
             <div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Browse study materials</h1>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Filter by program, branch and semester, or search by keyword.</p>
+                <h1 className="text-4xl sm:text-5xl font-semibold">Browse notes</h1>
+                <p className="text-gray-600 dark:text-gray-400 mt-2">Pick your program, branch and semester, or just search.</p>
             </div>
             <div className="relative">
                 <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
@@ -183,7 +183,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 setModRemoveMaterialId={setModRemoveMaterialId}
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            <div className="flex flex-col">
                 {loadError && materialList.length === 0 ? (
                     <div className="text-center py-14 col-span-full surface">
                         <CloudOff className="mx-auto text-zinc-400 mb-3" size={36} />
@@ -193,15 +193,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                     </div>
                 ) : loading && materialList.length === 0 ? (
                     Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="p-3 sm:p-4">
-                            <div className="surface p-5 min-h-[260px] space-y-3">
-                                <div className="skeleton h-5 w-2/3" />
-                                <div className="skeleton h-3 w-full" />
-                                <div className="skeleton h-3 w-5/6" />
-                                <div className="skeleton h-3 w-1/3 mt-6" />
-                                <div className="flex gap-2 pt-10"><div className="skeleton h-9 w-24" /><div className="skeleton h-9 w-24" /></div>
-                            </div>
-                        </div>
+                        <div key={i} className="py-6 border-b border-gray-300/70 dark:border-white/10 space-y-3"><div className="skeleton h-3 w-40" /><div className="skeleton h-6 w-2/3" /><div className="skeleton h-4 w-full" /><div className="skeleton h-4 w-4/5" /></div>
                     ))
                 ) : !loading && materialList.length === 0 ? (
                     <div className="text-center py-14 col-span-full surface">

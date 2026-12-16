@@ -133,17 +133,13 @@ const Profile = ({ programs }) => {
     if (!userData) return <div className="text-center p-10 text-gray-800 dark:text-gray-300">Loading...</div>;
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-zinc-50 dark:bg-zinc-950 relative overflow-hidden">
-            {/* Glow Background */}
-            <div className="absolute inset-0 flex justify-center items-center pointer-events-none z-0">
-                <div className="w-[600px] h-[600px] bg-gradient-to-br from-blue-500 to-purple-500 opacity-20 dark:from-blue-700 dark:to-purple-700 rounded-full blur-3xl" />
-            </div>
+        <div className="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden">
 
             <motion.div
                 initial={{ opacity: 0, y: 40, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.5, ease: 'easeOut' }}
-                className="relative w-full max-w-md bg-white dark:bg-zinc-800 border dark:border-white/10 shadow-xl rounded-2xl p-6 space-y-6 z-10"
+                className="relative w-full max-w-md bg-white dark:bg-zinc-800 border dark:border-white/10 rounded-xl p-6 space-y-6 z-10"
             >
                 <h2 className="text-2xl font-semibold text-center text-gray-800 dark:text-white">Profile</h2>
 

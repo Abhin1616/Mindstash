@@ -4,15 +4,22 @@
 
 @layer base {
   html { scroll-behavior: smooth; }
-  body { @apply antialiased; }
-  :focus-visible { @apply outline-none ring-2 ring-indigo-500/60 ring-offset-2 ring-offset-transparent rounded-md; }
+  body {
+    @apply antialiased bg-[#f7f3ea] text-gray-900 dark:bg-gray-950 dark:text-gray-100;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3 { @apply font-serif tracking-tight; font-variation-settings: "opsz" 72; }
+  ::selection { @apply bg-marker/70 text-gray-900; }
+  :focus-visible { @apply outline-none ring-2 ring-indigo-600/70 ring-offset-2 ring-offset-transparent rounded-md; }
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-600/20; }
-  .btn-secondary { @apply btn border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/5 hover:bg-zinc-100 dark:hover:bg-white/10; }
-  .btn-danger { @apply btn bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20; }
-  .surface { @apply bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-white/10 rounded-2xl; }
-  .skeleton { @apply animate-pulse bg-zinc-200 dark:bg-white/10 rounded-lg; }
+  .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700; }
+  .btn-secondary { @apply btn border border-gray-300 dark:border-white/15 bg-white dark:bg-white/5 hover:bg-gray-100 dark:hover:bg-white/10; }
+  .btn-danger { @apply btn bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20; }
+  .surface { @apply bg-white dark:bg-gray-900 border border-gray-200 dark:border-white/10 rounded-xl; }
+  .skeleton { @apply animate-pulse bg-gray-200 dark:bg-white/10 rounded-md; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400; }
+  .hl { @apply box-decoration-clone bg-gradient-to-t from-marker/70 from-40% to-transparent to-40% px-0.5; }
 }

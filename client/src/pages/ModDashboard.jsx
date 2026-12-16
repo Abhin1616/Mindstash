@@ -17,7 +17,6 @@ const ModDashboard = () => {
                         <ShieldAlert className="w-8 h-8 text-blue-600 group-hover:drop-shadow-glow" />
                     ),
                     path: "/report-moderation",
-                    bg: "from-blue-100 to-blue-200 dark:from-blue-950 dark:to-blue-900",
                 },
             ],
         },
@@ -31,14 +30,13 @@ const ModDashboard = () => {
                         <Users2 className="w-8 h-8 text-purple-600 group-hover:drop-shadow-glow" />
                     ),
                     path: "/user-moderation",
-                    bg: "from-purple-100 to-purple-200 dark:from-purple-950 dark:to-purple-900",
                 },
             ],
         },
     ];
 
     return (
-        <div className="min-h-screen px-6 py-12 bg-white dark:bg-gray-900 transition-colors duration-300">
+        <div className="min-h-screen px-6 py-12">
             <div className="max-w-6xl mx-auto">
                 <h1 className="text-3xl sm:text-4xl font-bold text-gray-800 dark:text-white mb-12">
                     Moderator Dashboard
@@ -54,13 +52,11 @@ const ModDashboard = () => {
                                 {section.cards.map((card, idx) => (
                                     <motion.div
                                         key={idx}
-                                        whileHover={{ scale: 1.03 }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={() => navigate(card.path)}
-                                        className={`group cursor-pointer rounded-2xl p-6 bg-gradient-to-br ${card.bg} shadow-md hover:shadow-xl transition-all duration-300`}
+                                                                                onClick={() => navigate(card.path)}
+                                        className={`group cursor-pointer surface p-6 hover:border-indigo-600/50 transition-colors`}
                                     >
                                         <div className="flex items-center gap-4 mb-4">
-                                            <div className="p-3 bg-white dark:bg-gray-800 rounded-full shadow-inner">
+                                            <div className="p-3 bg-gray-100 dark:bg-white/5 rounded-lg">
                                                 {card.icon}
                                             </div>
                                             <h3 className="text-xl font-semibold text-gray-800 dark:text-white">

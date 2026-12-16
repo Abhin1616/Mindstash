@@ -182,7 +182,7 @@ const App = () => {
                 currentUserId={currentUserId}
               />
               ) : (
-                <Landing />
+                <Landing programs={programs} setFilters={setFilters} />
               )
             }
           />

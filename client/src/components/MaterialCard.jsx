@@ -48,58 +48,91 @@ const MaterialCard = ({
         return num.toString();
     };
 
+    const download = () => {
+        const downloadUrl = getDownloadUrl(program, branch, semester, fileUrl);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = '';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    const quiet = 'inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white disabled:opacity-40 transition-colors';
+
     return (
-        <motion.div
-            className="p-3 sm:p-4"
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
+        <motion.article
+            className="relative flex gap-4 sm:gap-6 py-6 border-b border-gray-300/70 dark:border-white/10 group"
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            transition={{ duration: 0.25 }}
             viewport={{ once: true }}
         >
-            <div className="relative surface p-5 flex flex-col justify-between min-h-[260px] hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-300 group">
+            {/* Upvote column */}
+            <button
+                onClick={() => {
+                    if (!isLocked && !isDeleting) {
+                        setIsLocked(true);
+                        onUpvote(_id);
+                        setTimeout(() => setIsLocked(false), 500);
+                    }
+                }}
+                disabled={!currentUserId || isDeleting || isLocked}
+                title={currentUserId ? (hasUpvoted ? 'Remove upvote' : 'This helped me') : 'Log in to upvote'}
+                aria-pressed={hasUpvoted}
+                className={`shrink-0 self-start w-12 py-2 rounded-lg border flex flex-col items-center gap-0.5 text-sm font-medium transition-colors ${hasUpvoted
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'border-gray-300 dark:border-white/15 text-gray-600 dark:text-gray-300 hover:border-indigo-600 hover:text-indigo-700 dark:hover:text-indigo-300'
+                    } disabled:opacity-60 disabled:cursor-not-allowed`}
+            >
+                <ThumbsUp size={16} />
+                <span className="tabular-nums">{formatNumber(upvotes.length)}</span>
+            </button>
 
-                {/* Title & Type */}
-                <div className="flex justify-between items-start mb-1">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white max-w-[80%] leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-300 break-words">
-                        {title}
-                    </h3>
-                    <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wide font-semibold ${fileType === 'image'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-                        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300'}`}>
+            <div className="min-w-0 flex-1">
+                {/* Meta line */}
+                <p className="eyebrow mb-1.5 flex flex-wrap items-center gap-x-2">
+                    <span>{program} · {branch} · Sem {semester}</span>
+                    <span className="text-gray-400">/</span>
+                    <span className="inline-flex items-center gap-1">
                         {fileType === 'image' ? <ImageIcon size={12} /> : <FileText size={12} />}
                         {fileType || 'file'}
                     </span>
-                </div>
+                </p>
+
+                {/* Title */}
+                <h3 className="text-xl sm:text-2xl font-semibold leading-snug break-words">
+                    <button
+                        onClick={() => setPreviewMaterial(material)}
+                        disabled={isDeleting}
+                        className="text-left hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+                    >
+                        {title}
+                    </button>
+                </h3>
 
                 {/* Description */}
-                <p className="text-sm text-gray-700 dark:text-gray-300 mt-1 mb-3 max-h-[88px] overflow-y-auto pr-1 leading-relaxed break-words scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-zinc-700">
+                <p className="mt-1.5 text-[15px] text-gray-700 dark:text-gray-300 leading-relaxed break-words line-clamp-3">
                     {description}
                 </p>
 
-                {/* Uploader & Time */}
-                <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                    Uploaded by{" "}
+                {/* Uploader & time */}
+                <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                     {role === "moderator" && !isUploader ? (
                         <button
                             onClick={toggleEmail}
-                            className="inline-flex items-center font-medium text-indigo-600 dark:text-indigo-400 hover:underline focus:outline-none"
+                            className="inline-flex items-center font-medium text-indigo-700 dark:text-indigo-300 hover:underline"
                             title="Click to show/hide email"
                         >
                             {uploadedBy?.name || "Anonymous"}
-                            {showEmail ? (
-                                <ChevronUp className="w-4 h-4 ml-1" />
-                            ) : (
-                                <ChevronDown className="w-4 h-4 ml-1" />
-                            )}
+                            {showEmail ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
                         </button>
                     ) : (
-                        <span className="font-medium text-gray-800 dark:text-white">
-                            {uploadedBy?.name || "Anonymous"}
-                        </span>
-                    )}{" "}
-                    • {dayjs(createdAt).fromNow()}
+                        <span className="font-medium text-gray-800 dark:text-gray-200">{uploadedBy?.name || "Anonymous"}</span>
+                    )}
+                    {" "}· {dayjs(createdAt).fromNow()}
                     {role === "moderator" && showEmail && uploadedBy?.email && (
-                        <div className="text-xs mt-1 ml-1 flex flex-col sm:flex-row sm:items-center gap-1">
+                        <div className="text-xs mt-1 flex flex-col sm:flex-row sm:items-center gap-1">
                             <span className="text-indigo-700 dark:text-indigo-300">{uploadedBy.email}</span>
                             <button
                                 onClick={() => setBanUser({ id: uploadedBy?._id, name: uploadedBy?.name, email: uploadedBy?.email })}
@@ -111,146 +144,67 @@ const MaterialCard = ({
                     )}
                 </div>
 
-
-
-                {/* Program Info */}
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                    {[program, branch, `Sem ${semester}`].map((t) => (
-                        <span key={t} className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-400">{t}</span>
-                    ))}
-                </div>
-
                 {/* Actions */}
-                <div className="flex flex-wrap justify-between items-center gap-4 mt-auto">
-                    {/* Left buttons */}
-                    <div className="flex flex-wrap gap-2">
-                        <button
-                            onClick={() => setPreviewMaterial(material)}
-                            disabled={isDeleting}
-                            className="btn-primary !px-3 !py-2"
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <button onClick={() => setPreviewMaterial(material)} disabled={isDeleting} className="btn-primary !px-3.5 !py-1.5">
+                        <ArrowUpRight size={15} /> Preview
+                    </button>
+                    <button onClick={download} disabled={isDeleting} className={quiet}>
+                        <Download size={15} /> Download
+                    </button>
+                    {currentUserId && (
+                        <Link
+                            to={`/chat?material=${_id}&title=${encodeURIComponent(title)}`}
+                            className={quiet}
+                            title="Summarize this, or quiz yourself on it"
                         >
-                            <ArrowUpRight size={16} className="inline mr-1" />
-                            Preview
+                            <Sparkles size={15} /> Ask AI
+                        </Link>
+                    )}
+                    {!isUploader && role !== 'moderator' && (
+                        <button onClick={onReport} disabled={!currentUserId || isDeleting} className={`${quiet} hover:!text-red-600`}>
+                            <Flag size={15} /> Report
                         </button>
-
-                        <button
-                            onClick={() => {
-                                const downloadUrl = getDownloadUrl(program, branch, semester, fileUrl);
-                                const link = document.createElement('a');
-                                link.href = downloadUrl;
-                                link.download = '';
-                                document.body.appendChild(link);
-                                link.click();
-                                document.body.removeChild(link);
-                            }}
-                            disabled={isDeleting}
-                            className="btn-secondary !px-3 !py-2"
-                        >
-                            <Download size={16} className="inline mr-1" />
-                            Download
+                    )}
+                    {role === 'moderator' && !isUploader && (
+                        <button onClick={() => setModRemoveMaterialId(_id)} disabled={isDeleting} className="btn-danger !px-3 !py-1.5">
+                            <Trash2 size={15} /> Remove
                         </button>
-
-                        {currentUserId && (
-                            <Link
-                                to={`/chat?material=${_id}&title=${encodeURIComponent(title)}`}
-                                className="btn !px-3 !py-2 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
-                                title="Summarize or quiz yourself on this material"
-                            >
-                                <Sparkles size={16} /> Ask AI
-                            </Link>
-                        )}
-
-                        {!isUploader && role !== 'moderator' && (
-                            <button
-                                onClick={onReport}
-                                disabled={!currentUserId || isDeleting}
-                                className="btn-danger !px-3 !py-2"
-                            >
-                                <Flag size={16} className="inline mr-1" />
-                                Report
-                            </button>
-                        )}
-
-                        {role === 'moderator' && !isUploader && (
-                            <button
-                                onClick={() => setModRemoveMaterialId(_id)}
-                                disabled={isDeleting}
-                                className="px-3 py-2 text-sm rounded-xl bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
-                            >
-                                <Trash2 size={16} className="inline mr-1" />
-                                Remove
-                            </button>
-                        )}
-
-                        {isUploader && (
-                            <button
-                                onClick={() => setConfirmingDeleteId(_id)}
-                                disabled={isDeleting}
-                                className="p-2 rounded-xl bg-red-500 hover:bg-red-700 text-white transition disabled:opacity-50"
-                            >
-                                <Trash2 size={18} className="inline mr-1" />Delete
-                            </button>
-                        )}
-                    </div>
-
-                    {/* Upvote */}
-                    <motion.button
-                        onClick={() => {
-                            if (!isLocked && !isDeleting) {
-                                setIsLocked(true);
-                                onUpvote(_id);
-                                setTimeout(() => setIsLocked(false), 500);
-                            }
-                        }}
-                        whileTap={{ scale: 1.2 }}
-                        disabled={!currentUserId || isDeleting || isLocked}
-                        className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium transition ${hasUpvoted
-                            ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                            : 'bg-gray-100 dark:bg-white/10 text-gray-800 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-white/20'
-                            } ${!currentUserId || isDeleting || isLocked ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md hover:scale-[1.02]'}`}
-                    >
-                        <ThumbsUp size={16} /> {formatNumber(upvotes.length)}
-                    </motion.button>
+                    )}
+                    {isUploader && (
+                        <button onClick={() => setConfirmingDeleteId(_id)} disabled={isDeleting} className={`${quiet} hover:!text-red-600`}>
+                            <Trash2 size={15} /> Delete
+                        </button>
+                    )}
                 </div>
+            </div>
 
-                {/* Confirm Delete Modal */}
-                {isConfirming && !isDeleting && (
-                    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/20 dark:bg-black/40 backdrop-blur rounded-2xl">
-                        <div className="bg-white dark:bg-zinc-900 p-4 rounded-xl shadow-lg border dark:border-zinc-700 w-64">
-                            <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                                Are you sure you want to delete this material? This action cannot be undone.
-                            </p>
-                            <div className="flex justify-end gap-2">
-                                <button
-                                    onClick={() => setConfirmingDeleteId(null)}
-                                    className="px-3 py-1 text-sm rounded-md bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-700 dark:text-gray-300"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        setConfirmingDeleteId(null);
-                                        onDelete(_id);
-                                    }}
-                                    className="px-3 py-1 text-sm rounded-md bg-red-600 hover:bg-red-700 text-white"
-                                >
-                                    Delete
-                                </button>
-                            </div>
+            {/* Confirm delete */}
+            {isConfirming && !isDeleting && (
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#f7f3ea]/90 dark:bg-gray-950/90 backdrop-blur-sm">
+                    <div className="surface p-4 w-72 shadow-lg">
+                        <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
+                            Delete this material? This can't be undone.
+                        </p>
+                        <div className="flex justify-end gap-2">
+                            <button onClick={() => setConfirmingDeleteId(null)} className="btn-secondary !py-1.5">Cancel</button>
+                            <button
+                                onClick={() => { setConfirmingDeleteId(null); onDelete(_id); }}
+                                className="btn !py-1.5 bg-red-600 text-white hover:bg-red-700"
+                            >
+                                Delete
+                            </button>
                         </div>
                     </div>
-                )}
+                </div>
+            )}
 
-                {/* Deleting overlay */}
-                {isDeleting && (
-                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-gray-200 dark:bg-zinc-900/70 backdrop-blur rounded-2xl">
-                        <p className="text-sm font-medium text-gray-700 dark:text-gray-200 animate-pulse">
-                            Deleting...
-                        </p>
-                    </div>
-                )}
-            </div>
-        </motion.div>
+            {isDeleting && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#f7f3ea]/80 dark:bg-gray-950/80">
+                    <p className="text-sm font-medium animate-pulse">Deleting…</p>
+                </div>
+            )}
+        </motion.article>
     );
 };
 

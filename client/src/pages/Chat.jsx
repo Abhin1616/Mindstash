@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { SendHorizonal, Sparkles, Paperclip, X, Copy, Check, Trash2, FileText, Search, ListChecks, Layers, BookOpen } from "lucide-react";
+import { SendHorizonal, Paperclip, X, Copy, Check, Trash2, FileText, Search, ListChecks, Layers, BookOpen } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import toast from "react-hot-toast";
@@ -104,11 +104,9 @@ const Chat = () => {
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                        <Sparkles className="w-5 h-5 text-white" />
-                    </div>
+                    
                     <div>
-                        <h1 className="text-lg font-semibold leading-tight">Study Assistant</h1>
+                        <h1 className="text-2xl font-semibold leading-tight">Study assistant</h1>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">Ask anything, or attach a note and let AI work on it</p>
                     </div>
                 </div>

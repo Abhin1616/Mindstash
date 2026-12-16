@@ -139,12 +139,12 @@ const UploadMaterial = ({ currentUserId, programs }) => {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="min-h-screen py-12 px-4 bg-zinc-100 dark:bg-zinc-900 transition-colors"
+            className="min-h-screen py-12 px-4"
         >
             <div className="max-w-3xl mx-auto">
                 <form
                     onSubmit={handleSubmit}
-                    className="bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-2xl shadow-lg p-8 space-y-6"
+                    className="bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-xl p-8 space-y-6"
                 >
                     <h2 className="text-3xl font-semibold text-zinc-800 dark:text-zinc-100">
                         Upload Material

@@ -180,16 +180,13 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-zinc-50 dark:bg-zinc-950 relative overflow-hidden">
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-[600px] h-[600px] bg-gradient-to-br from-blue-400 to-purple-500 dark:from-indigo-800 dark:to-purple-900 opacity-25 rounded-full blur-3xl" />
-            </div>
+        <div className="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden">
 
             <motion.div
                 initial={{ opacity: 0, y: 40, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.5, ease: 'easeOut' }}
-                className="relative w-full max-w-md bg-white/80 dark:bg-white/[0.05] backdrop-blur-md border border-gray-200 dark:border-white/10 shadow-2xl rounded-2xl p-6 space-y-6 z-10"
+                className="relative w-full max-w-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-white/10 rounded-xl p-6 space-y-6 z-10"
             >
                 <div className="flex justify-center mb-2">
                     {['Login', 'Register'].map((type, idx) => {

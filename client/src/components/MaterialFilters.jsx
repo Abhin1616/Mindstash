@@ -57,7 +57,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
             <label className="text-sm text-gray-600 dark:text-gray-300">{label}</label>
             <button
                 disabled={disabled}
-                className={`w-full p-2 mt-1 text-left bg-white dark:bg-[#1f2937] border dark:border-gray-600 rounded shadow-sm flex justify-between items-center transition hover:bg-gray-50 dark:hover:bg-[#2a3342] active:bg-gray-100 dark:active:bg-[#374151] ${disabled ? 'opacity-50' : ''
+                className={`w-full p-2 mt-1 text-left bg-white dark:bg-gray-800 border dark:border-gray-600 rounded shadow-sm flex justify-between items-center transition hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-700 ${disabled ? 'opacity-50' : ''
                     }`}
                 onClick={() => setOpenDropdown(openDropdown === field ? null : field)}
             >
@@ -68,9 +68,9 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
             </button>
 
             {openDropdown === field && (
-                <div className="absolute z-30 mt-1 w-full max-h-40 overflow-y-auto bg-white dark:bg-[#1e293b] border border-gray-300 dark:border-gray-600 rounded shadow-lg">
+                <div className="absolute z-30 mt-1 w-full max-h-40 overflow-y-auto bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded shadow-lg">
                     <div
-                        className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-[#334155] ${filters[field] === 'all' ? 'bg-indigo-50 dark:bg-[#334155] text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
+                        className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-gray-700 ${filters[field] === 'all' ? 'bg-indigo-50 dark:bg-gray-700 text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
                             }`}
                         onClick={() => handleChange(field, 'all')}
                     >
@@ -79,7 +79,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                     {options.map((val, i) => (
                         <div
                             key={i}
-                            className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-[#334155] ${filters[field] === val ? 'bg-indigo-50 dark:bg-[#334155] text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
+                            className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-gray-700 ${filters[field] === val ? 'bg-indigo-50 dark:bg-gray-700 text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
                                 }`}
                             onClick={() => handleChange(field, val)}
                         >
@@ -99,7 +99,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                     ref={buttonRef}
                     className={`text-sm font-medium border px-3 py-1 rounded flex items-center gap-1 transition ${showMobileFilters
                         ? 'bg-indigo-600 text-white border-indigo-600 shadow'
-                        : 'text-indigo-600 bg-white dark:bg-[#1f2937] dark:text-indigo-400 border-indigo-600 hover:bg-indigo-50 dark:hover:bg-[#2a3342]'
+                        : 'text-indigo-600 bg-white dark:bg-gray-800 dark:text-indigo-400 border-indigo-600 hover:bg-indigo-50 dark:hover:bg-gray-700'
                         }`}
                     onClick={() => setShowMobileFilters(prev => !prev)}
                 >
@@ -114,7 +114,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                         onClick={() => !sortByRecent && toggleSort()}
                         className={`px-2.5 py-1 text-xs rounded font-medium border ${sortByRecent
                             ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
+                            : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                             }`}
                     >
                         Recent
@@ -123,7 +123,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                         onClick={() => sortByRecent && toggleSort()}
                         className={`px-2.5 py-1 text-xs rounded font-medium border ${!sortByRecent
                             ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
+                            : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                             }`}
                     >
                         Top
@@ -136,7 +136,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
             {showMobileFilters && (
                 <div
                     ref={filterRef}
-                    className="absolute left-0 right-0 mt-2 z-20 bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-col gap-3 mx-2 animate-slide-down origin-top ml-0"
+                    className="absolute left-0 right-0 mt-2 z-20 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-col gap-3 mx-2 animate-slide-down origin-top ml-0"
                 >
                     <CustomDropdown label="Programs" field="program" options={PROGRAMS} />
                     <CustomDropdown label="Branches" field="branch" options={BRANCHES[filters.program] || []} disabled={filters.program === 'all'} />
@@ -145,7 +145,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
             )}
 
             {/* Desktop Filters */}
-            <div className="hidden mdmat:block px-4 mdmat:px-6">
+            <div className="hidden mdmat:block">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <div className="flex gap-4 flex-wrap items-end">
                         <div className="w-[200px]">
@@ -164,7 +164,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                             onClick={() => !sortByRecent && toggleSort()}
                             className={`px-4 py-2 text-sm rounded font-medium border ${sortByRecent
                                 ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
+                                : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                                 }`}
                         >
                             Recent
@@ -173,7 +173,7 @@ const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, progra
                             onClick={() => sortByRecent && toggleSort()}
                             className={`px-4 py-2 text-sm rounded font-medium border ${!sortByRecent
                                 ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-white dark:bg-[#1f2937] text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
+                                : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
                                 }`}
                         >
                             Top
