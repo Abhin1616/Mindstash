@@ -7,7 +7,8 @@ import ModeratorRemoveModal from '../components/ModeratorRemoveModal.jsx';
 import api from '../config/api.js';
 import BanUserModal from './BanUserModal.jsx';
 import { IoCloseCircleOutline } from 'react-icons/io5';
-import { Search, SearchX, CloudOff } from 'lucide-react';
+import { Search, SearchX, CloudOff, SlidersHorizontal } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, currentUserId, role }) => {
@@ -26,6 +27,9 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     const [deletingId, setDeletingId] = useState(null);
     const [banUser, setBanUser] = useState(null);
     const [loadError, setLoadError] = useState(false);
+    const [totalCount, setTotalCount] = useState(null);
+    const [savedIds, setSavedIds] = useState(new Set());
+    const navigate = useNavigate();
     const [retryTick, setRetryTick] = useState(0);
 
     const handleUpvote = async (materialId) => {
@@ -52,6 +56,35 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
             console.error('Upvote error:', err);
         }
     };
+
+    useEffect(() => {
+        if (!currentUserId) { setSavedIds(new Set()); return; }
+        api.get('/saved/ids', { withCredentials: true })
+            .then(res => setSavedIds(new Set(res.data.ids)))
+            .catch(() => { });
+    }, [currentUserId]);
+
+    const handleToggleSave = async (id) => {
+        if (!currentUserId) {
+            toast.error('Log in to save notes');
+            navigate('/auth');
+            return;
+        }
+        try {
+            const res = await api.post(`/materials/${id}/save`, {}, { withCredentials: true });
+            setSavedIds(prev => {
+                const next = new Set(prev);
+                res.data.saved ? next.add(id) : next.delete(id);
+                return next;
+            });
+            toast.success(res.data.saved ? 'Saved to your stash' : 'Removed from your stash');
+        } catch {
+            toast.error('Could not update saved notes');
+        }
+    };
+
+    const clearFilters = () => setFilters({ program: 'all', branch: 'all', semester: 'all', search: '', type: '', subject: '' });
+    const filtersActive = filters.program !== 'all' || filters.search || filters.type || filters.subject;
 
     const handleSearchChange = (e) => {
         setFilters(prev => ({ ...prev, search: e.target.value }));
@@ -93,6 +126,8 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
         if (filters.search.trim()) {
             query += `&search=${encodeURIComponent(filters.search.trim())}`;
         }
+        if (filters.type) query += `&type=${encodeURIComponent(filters.type)}`;
+        if (filters.subject) query += `&subject=${encodeURIComponent(filters.subject)}`;
         activeQueryRef.current = query;
 
         const fetchMaterials = async () => {
@@ -102,6 +137,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 const res = await api.get(`/materials?${query}`);
                 if (activeQueryRef.current !== query) return;
 
+                if (typeof res.data.totalCount === 'number') setTotalCount(res.data.totalCount);
                 const newMaterials = res.data.materials.filter(m => !seenIdsRef.current.has(m._id));
                 newMaterials.forEach(m => seenIdsRef.current.add(m._id));
 
@@ -140,38 +176,55 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     }, [loading, hasMore, materialList]);
 
     return (
-        <div className="max-w-4xl mx-auto px-4 pt-8 space-y-6">
-            <div>
-                <h1 className="text-4xl sm:text-5xl font-semibold">Browse notes</h1>
-                <p className="text-gray-600 dark:text-gray-400 mt-2">Pick your program, branch and semester, or just search.</p>
-            </div>
+        <div className="max-w-6xl mx-auto pt-6 grid lg:grid-cols-[230px_1fr] gap-6 lg:gap-10 items-start">
+            <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+                <details className="lg:hidden surface" >
+                    <summary className="px-4 py-2.5 text-sm font-medium cursor-pointer flex items-center gap-2"><SlidersHorizontal size={16} /> Filters{filtersActive ? ' (on)' : ''}</summary>
+                    <div className="p-4 pt-1"><MaterialFilters filters={filters} setFilters={setFilters} programs={programs} /></div>
+                </details>
+                <div className="hidden lg:block"><MaterialFilters filters={filters} setFilters={setFilters} programs={programs} /></div>
+            </aside>
+
+            <div className="min-w-0 space-y-4">
             <div className="relative">
-                <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
                 <input
-                    type="text"
-                    placeholder="Search by title or description…"
+                    type="search"
+                    placeholder="Search a subject or topic, e.g. Operating Systems"
                     aria-label="Search materials"
                     value={filters.search}
                     onChange={handleSearchChange}
-                    className="w-full py-3 pl-11 pr-10 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900/70 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition"
+                    className="w-full py-3 pl-11 pr-10 text-base rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-gray-900 shadow-sm placeholder:text-gray-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition [&::-webkit-search-cancel-button]:hidden"
                 />
                 {filters.search && (
                     <button
                         onClick={handleClearSearch}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                        aria-label="Clear search"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                     >
                         <IoCloseCircleOutline size={24} />
                     </button>
                 )}
             </div>
 
-            <MaterialFilters
-                filters={filters}
-                setFilters={setFilters}
-                sortByRecent={sortByRecent}
-                toggleSort={toggleSort}
-                programs={programs}
-            />
+            <div className="flex items-center justify-between gap-3 text-sm">
+                <p className="text-gray-600 dark:text-gray-400" aria-live="polite">
+                    {loading && materialList.length === 0 ? 'Searching…' : totalCount !== null ? `${totalCount} ${totalCount === 1 ? 'result' : 'results'}` : ''}
+                    {filtersActive && <button onClick={clearFilters} className="ml-3 underline underline-offset-4 hover:text-gray-900 dark:hover:text-white">Clear filters</button>}
+                </p>
+                <div className="inline-flex rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-0.5" role="group" aria-label="Sort">
+                    {[['Newest', true], ['Top rated', false]].map(([label, val]) => (
+                        <button
+                            key={label}
+                            onClick={() => sortByRecent !== val && toggleSort()}
+                            aria-pressed={sortByRecent === val}
+                            className={`px-3 py-1 rounded text-sm ${sortByRecent === val ? 'bg-gray-100 dark:bg-white/10 font-medium' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </div>
 
             <MaterialPreviewModal
                 onReport={() => setReportingMaterialId(previewMaterial?._id)}
@@ -183,7 +236,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 setModRemoveMaterialId={setModRemoveMaterialId}
             />
 
-            <div className="flex flex-col">
+            <div className="flex flex-col gap-3">
                 {loadError && materialList.length === 0 ? (
                     <div className="text-center py-14 col-span-full surface">
                         <CloudOff className="mx-auto text-zinc-400 mb-3" size={36} />
@@ -193,7 +246,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                     </div>
                 ) : loading && materialList.length === 0 ? (
                     Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="py-6 border-b border-gray-300/70 dark:border-white/10 space-y-3"><div className="skeleton h-3 w-40" /><div className="skeleton h-6 w-2/3" /><div className="skeleton h-4 w-full" /><div className="skeleton h-4 w-4/5" /></div>
+                        <div key={i} className="surface p-5 space-y-3"><div className="skeleton h-3 w-40" /><div className="skeleton h-6 w-2/3" /><div className="skeleton h-4 w-full" /><div className="skeleton h-4 w-4/5" /></div>
                     ))
                 ) : !loading && materialList.length === 0 ? (
                     <div className="text-center py-14 col-span-full surface">
@@ -227,6 +280,8 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                                 currentUserId={currentUserId}
                                 onUpvote={handleUpvote}
                                 setPreviewMaterial={setPreviewMaterial}
+                                saved={savedIds.has(material._id)}
+                                onToggleSave={handleToggleSave}
                                 confirmingDeleteId={confirmingDeleteId}
                                 setConfirmingDeleteId={setConfirmingDeleteId}
                                 onDelete={onDelete}
@@ -261,6 +316,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
             {banUser && (
                 <BanUserModal user={banUser} onClose={() => setBanUser(null)} />
             )}
+            </div>
         </div>
     );
 };

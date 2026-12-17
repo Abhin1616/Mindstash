@@ -30,8 +30,8 @@ const MyNotifications = ({ notifications, setNotifications }) => {
     }
 
     return (
-        <div className="p-4 sm:p-6 max-w-4xl mx-auto">
-            <h2 className="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">
+        <div className="max-w-3xl mx-auto pt-8">
+            <h2 className="text-2xl font-semibold mb-4">
                 My Notifications
             </h2>
 
@@ -39,7 +39,7 @@ const MyNotifications = ({ notifications, setNotifications }) => {
                 {notifications.map((notif) => (
                     <div
                         key={notif._id}
-                        className="rounded-2xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm bg-white dark:bg-zinc-900"
+                        className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 shadow-sm bg-white dark:bg-zinc-900"
                     >
                         <div className="flex justify-between items-start mb-1">
                             <p className="text-sm text-gray-800 dark:text-white leading-relaxed">

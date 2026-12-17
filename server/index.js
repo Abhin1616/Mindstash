@@ -90,7 +90,15 @@ app.use((err, req, res, next) => {
         return res.status(400).json({ error: "File upload failed", message: "Only pdf/image files allowed." });
     }
 
-    console.error("Unhandled Error:", err.message);
+    if (err?.name === "ValidationError") {
+        const first = Object.values(err.errors || {})[0];
+        return res.status(400).json({ error: first?.message || "Invalid data" });
+    }
+    if (err?.name === "CastError") {
+        return res.status(400).json({ error: "Invalid ID" });
+    }
+
+    console.error("Unhandled Error:", err.stack || err.message);
     res.status(500).json({ error: "Internal Server Error" });
 });
 

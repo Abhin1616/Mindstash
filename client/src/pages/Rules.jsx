@@ -18,11 +18,11 @@ const Rules = () => {
     }, []);
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="max-w-5xl mx-auto py-10">
             <div className="mb-14 text-center">
                 <div className="inline-flex items-center justify-center gap-3 flex-wrap">
                     <ShieldAlert className="text-red-500 dark:text-red-400 shrink-0" size={30} />
-                    <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-800 dark:text-gray-100">
+                    <h2 className="text-3xl font-semibold tracking-tight">
                         Community Guidelines
                     </h2>
                 </div>
@@ -35,7 +35,7 @@ const Rules = () => {
                 {rules.map((rule) => (
                     <div
                         key={rule.id}
-                        className="group bg-white/90 dark:bg-zinc-900/90 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 backdrop-blur-sm"
+                        className="group bg-white/90 dark:bg-zinc-900/90 border border-gray-200 dark:border-zinc-800 rounded-lg p-6 shadow-md hover:shadow-xl transition-all duration-300 backdrop-blur-sm"
                     >
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-200 mb-2">
                             {rule.title}

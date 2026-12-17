@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Bell, Menu, X, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../config/api";
+import Logo from "./Logo";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notifications, role, setRole }) {
     const navigate = useNavigate();
@@ -32,8 +34,9 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
 
     const isModerator = role === "moderator";
     const navLinks = [
-        { to: "/browse", label: "Browse", match: (p) => p === "/browse" || (p === "/" && loggedIn) },
+        { to: "/browse", label: "Browse", match: (p) => p === "/browse" || p.startsWith("/material/") },
         { to: "/chat", label: "AI Assistant", auth: true, match: (p) => p === "/chat" || p === "/ask-ai" },
+        { to: "/saved", label: "Saved", auth: true, match: (p) => p === "/saved" },
         { to: "/uploads", label: "My Uploads", auth: true, match: (p) => p === "/uploads" },
         {
             to: isModerator ? "/moderation" : "/reports",
@@ -61,9 +64,9 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
     };
 
     const linkClass = (active) =>
-        `text-sm font-medium px-3 py-2 rounded-lg transition-colors ${active
-            ? "text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/10"
-            : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5"
+        `text-sm font-medium px-2.5 py-1.5 rounded-md transition-colors ${active
+            ? "text-gray-900 dark:text-white bg-gray-100 dark:bg-white/10"
+            : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5"
         }`;
 
     const bell = (
@@ -72,19 +75,17 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
             title="Notifications"
             aria-label="Notifications"
             onClick={(e) => guard(e, true)}
-            className="relative p-2 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition"
+            className="relative p-2 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 transition"
         >
-            <Bell size={20} />
-            {hasUnseen && <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full ring-2 ring-white dark:ring-zinc-900" />}
+            <Bell size={18} />
+            {hasUnseen && <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full ring-2 ring-white dark:ring-gray-950" />}
         </Link>
     );
 
     return (
-        <header className="fixed top-0 inset-x-0 z-50 bg-[#f7f3ea]/90 dark:bg-gray-950/90 backdrop-blur border-b border-gray-300/70 dark:border-white/10">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                <Link to="/" className="font-serif text-2xl font-semibold tracking-tight leading-none" style={{ fontVariationSettings: '"opsz" 72' }}>
-                    mindstash<span className="text-indigo-600 dark:text-indigo-400">.</span>
-                </Link>
+        <header className="fixed top-0 inset-x-0 z-50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-b border-gray-200 dark:border-white/10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+                <Link to="/" aria-label="MindStash home" className="text-gray-900 dark:text-white"><Logo className="text-[17px]" /></Link>
 
                 {/* Desktop */}
                 <nav className="hidden mdnav:flex items-center gap-1">
@@ -99,23 +100,25 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
                             {label}
                         </Link>
                     ))}
-                    <div className="w-px h-6 bg-zinc-200 dark:bg-white/10 mx-2" />
+                    <div className="w-px h-5 bg-gray-200 dark:bg-white/10 mx-2" />
+                    <ThemeToggle />
                     {bell}
                     {loggedIn ? (
                         <>
-                            <Link to="/upload-material" className="btn-primary ml-2 !py-2"><Upload size={16} /> Upload</Link>
-                            <button onClick={() => { handleLogout(); setLoggedIn(false); }} className="btn-secondary ml-2 !py-2">Logout</button>
+                            <Link to="/upload-material" className="btn-primary ml-2"><Upload size={16} /> Upload</Link>
+                            <button onClick={() => { handleLogout(); setLoggedIn(false); }} className="btn-secondary ml-1">Logout</button>
                         </>
                     ) : (
-                        <Link to="/auth" className="btn-primary ml-2 !py-2">Log in</Link>
+                        <Link to="/auth" className="btn-primary ml-2">Log in</Link>
                     )}
                 </nav>
 
                 {/* Mobile */}
                 <div className="mdnav:hidden flex items-center gap-1">
+                    <ThemeToggle />
                     {bell}
                     <button
-                        className="p-2 rounded-lg text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5"
+                        className="p-2 rounded-md text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5"
                         onClick={() => setIsOpen(!isOpen)}
                         aria-label="Toggle menu"
                         aria-expanded={isOpen}
@@ -126,7 +129,7 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
             </div>
 
             {isOpen && (
-                <div className="mdnav:hidden bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-white/10 px-4 py-3 space-y-1 animate-slide-down">
+                <div className="mdnav:hidden bg-white dark:bg-gray-950 border-t border-gray-200 dark:border-white/10 px-4 py-3 space-y-1 animate-slide-down">
                     {visibleLinks.map(({ to, label, auth, match }) => (
                         <Link
                             key={to}

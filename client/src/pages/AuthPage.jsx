@@ -186,7 +186,7 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
                 initial={{ opacity: 0, y: 40, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.5, ease: 'easeOut' }}
-                className="relative w-full max-w-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-white/10 rounded-xl p-6 space-y-6 z-10"
+                className="relative w-full max-w-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-white/10 rounded-lg p-6 space-y-6 z-10"
             >
                 <div className="flex justify-center mb-2">
                     {['Login', 'Register'].map((type, idx) => {

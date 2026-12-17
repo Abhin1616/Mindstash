@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Sparkles, FileText, Image as ImageIcon } from 'lucide-react';
+import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Sparkles, Bookmark } from 'lucide-react';
+import { typeLabel } from '../utils/materialMeta';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import getDownloadUrl from '../utils/getDownloadUrl';
@@ -19,7 +20,9 @@ const MaterialCard = ({
     onReport,
     role,
     setModRemoveMaterialId,
-    setBanUser
+    setBanUser,
+    saved = false,
+    onToggleSave
 }) => {
     const {
         title,
@@ -29,6 +32,8 @@ const MaterialCard = ({
         program,
         branch,
         semester,
+        subject,
+        type,
         createdAt,
         uploadedBy,
         upvotes = [],
@@ -62,7 +67,7 @@ const MaterialCard = ({
 
     return (
         <motion.article
-            className="relative flex gap-4 sm:gap-6 py-6 border-b border-gray-300/70 dark:border-white/10 group"
+            className="surface relative flex gap-4 p-4 sm:p-5 hover:border-gray-300 dark:hover:border-white/20 transition-colors group"
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
@@ -80,9 +85,9 @@ const MaterialCard = ({
                 disabled={!currentUserId || isDeleting || isLocked}
                 title={currentUserId ? (hasUpvoted ? 'Remove upvote' : 'This helped me') : 'Log in to upvote'}
                 aria-pressed={hasUpvoted}
-                className={`shrink-0 self-start w-12 py-2 rounded-lg border flex flex-col items-center gap-0.5 text-sm font-medium transition-colors ${hasUpvoted
+                className={`shrink-0 self-start w-11 py-1.5 rounded-md border flex flex-col items-center gap-0.5 text-sm font-medium transition-colors ${hasUpvoted
                     ? 'bg-indigo-600 border-indigo-600 text-white'
-                    : 'border-gray-300 dark:border-white/15 text-gray-600 dark:text-gray-300 hover:border-indigo-600 hover:text-indigo-700 dark:hover:text-indigo-300'
+                    : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:border-indigo-600 hover:text-indigo-700 dark:hover:text-indigo-300'
                     } disabled:opacity-60 disabled:cursor-not-allowed`}
             >
                 <ThumbsUp size={16} />
@@ -91,28 +96,25 @@ const MaterialCard = ({
 
             <div className="min-w-0 flex-1">
                 {/* Meta line */}
-                <p className="eyebrow mb-1.5 flex flex-wrap items-center gap-x-2">
-                    <span>{program} · {branch} · Sem {semester}</span>
-                    <span className="text-gray-400">/</span>
-                    <span className="inline-flex items-center gap-1">
-                        {fileType === 'image' ? <ImageIcon size={12} /> : <FileText size={12} />}
-                        {fileType || 'file'}
-                    </span>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {subject && <span className="font-semibold text-gray-900 dark:text-gray-100">{subject}</span>}
+                    <span className="tag">{typeLabel(type)}</span>
+                    <span>{program} {branch} · Sem {semester}</span>
+                    <span className="text-xs uppercase text-gray-400">{fileType}</span>
                 </p>
 
                 {/* Title */}
-                <h3 className="text-xl sm:text-2xl font-semibold leading-snug break-words">
-                    <button
-                        onClick={() => setPreviewMaterial(material)}
-                        disabled={isDeleting}
-                        className="text-left hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+                <h3 className="text-base sm:text-lg font-semibold leading-snug break-words">
+                    <Link
+                        to={`/material/${_id}`}
+                        className="hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
                     >
                         {title}
-                    </button>
+                    </Link>
                 </h3>
 
                 {/* Description */}
-                <p className="mt-1.5 text-[15px] text-gray-700 dark:text-gray-300 leading-relaxed break-words line-clamp-3">
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed break-words line-clamp-2">
                     {description}
                 </p>
 
@@ -146,9 +148,14 @@ const MaterialCard = ({
 
                 {/* Actions */}
                 <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <button onClick={() => setPreviewMaterial(material)} disabled={isDeleting} className="btn-primary !px-3.5 !py-1.5">
-                        <ArrowUpRight size={15} /> Preview
-                    </button>
+                    <Link to={`/material/${_id}`} className="btn-primary !px-3 !py-1.5">
+                        <ArrowUpRight size={15} /> Open
+                    </Link>
+                    {onToggleSave && (
+                        <button onClick={() => onToggleSave(_id)} className={quiet} aria-pressed={saved}>
+                            <Bookmark size={15} className={saved ? 'fill-current text-indigo-600 dark:text-indigo-400' : ''} /> {saved ? 'Saved' : 'Save'}
+                        </button>
+                    )}
                     <button onClick={download} disabled={isDeleting} className={quiet}>
                         <Download size={15} /> Download
                     </button>
@@ -181,7 +188,7 @@ const MaterialCard = ({
 
             {/* Confirm delete */}
             {isConfirming && !isDeleting && (
-                <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#f7f3ea]/90 dark:bg-gray-950/90 backdrop-blur-sm">
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/90 dark:bg-gray-950/90 backdrop-blur-sm rounded-lg">
                     <div className="surface p-4 w-72 shadow-lg">
                         <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
                             Delete this material? This can't be undone.
@@ -200,7 +207,7 @@ const MaterialCard = ({
             )}
 
             {isDeleting && (
-                <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#f7f3ea]/80 dark:bg-gray-950/80">
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-white/80 dark:bg-gray-950/80 rounded-lg">
                     <p className="text-sm font-medium animate-pulse">Deleting…</p>
                 </div>
             )}

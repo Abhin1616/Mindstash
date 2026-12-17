@@ -10,6 +10,9 @@ import findOwnedMaterial from "../utils/findOwnedMaterial.js";
 import Notification from "../models/Notification.js";
 import RULES from "../config/rules.js";
 import modDeleteSchema from "../joiSchemas/modDeleteSchema.js";
+import mongoose from "mongoose";
+
+export const MATERIAL_TYPES = ["notes", "pyq", "syllabus", "assignment", "other"];
 
 const normalize = val => val && val.toLowerCase() !== 'all' ? val : undefined;
 
@@ -43,6 +46,8 @@ export const uploadMaterial = async (req, res) => {
             program: value.program,
             branch: value.branch,
             semester: value.semester,
+            subject: value.subject || "",
+            type: value.type || "notes",
             uploadedBy: user._id
         });
 
@@ -119,7 +124,7 @@ export const deleteMaterialAsModerator = async (req, res) => {
 };
 
 export const getMaterials = async (req, res) => {
-    const { program, branch, semester, search, sort = 'recent', page = 1, limit = 10 } = req.query;
+    const { program, branch, semester, search, type, subject, sort = 'recent', page = 1, limit = 10 } = req.query;
     const normalizedProgram = normalize(program);
     const normalizedBranch = normalize(branch);
     const semesterNum = Number(semester);
@@ -144,11 +149,20 @@ export const getMaterials = async (req, res) => {
     if (normalizedBranch) filter.branch = normalizedBranch;
     if (!isNaN(semesterNum)) filter.semester = semesterNum;
 
+    if (typeof type === "string" && MATERIAL_TYPES.includes(type)) {
+        // Uploads made before the type field existed count as notes.
+        filter.type = type === "notes" ? { $in: ["notes", null] } : type;
+    }
+    if (typeof subject === "string" && subject.trim()) {
+        filter.subject = { $regex: `^${escapeRegex(subject.trim().slice(0, 80))}$`, $options: "i" };
+    }
+
     // Search logic
     if (typeof search === "string" && search.trim()) {
         const searchWords = search.trim().slice(0, 100).split(/\s+/).slice(0, 6);
         filter.$or = searchWords.flatMap(word => ([
             { title: { $regex: escapeRegex(word), $options: 'i' } },
+            { subject: { $regex: escapeRegex(word), $options: 'i' } },
             { description: { $regex: escapeRegex(word), $options: 'i' } }
         ]));
     }
@@ -177,7 +191,7 @@ export const getMaterials = async (req, res) => {
             { $limit: limitNum },
             {
                 $project: {
-                    title: 1, description: 1, fileUrl: 1, fileType: 1,
+                    title: 1, description: 1, fileUrl: 1, fileType: 1, subject: 1, type: 1,
                     program: 1, branch: 1, semester: 1, createdAt: 1, upvotes: 1,
                     uploadedBy: {
                         _id: "$uploadedBy._id",
@@ -286,4 +300,83 @@ export const toggleUpvote = async (req, res) => {
         message: alreadyUpvoted ? "Upvote removed" : "Upvoted successfully",
         totalUpvotes: material.upvotes.length
     });
+};
+
+
+// ---- Public single-material view (for shareable links) ----
+export const getPublicMaterial = async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: "Material not found" });
+
+    const material = await Material.findById(id)
+        .populate({ path: "uploadedBy", select: "name isBanned _id" })
+        .lean();
+    if (!material || !material.uploadedBy || material.uploadedBy.isBanned) {
+        return res.status(404).json({ error: "Material not found" });
+    }
+    delete material.uploadedBy.isBanned;
+    res.json(material);
+};
+
+// ---- Subjects within a filter, with note counts (for browse chips + upload suggestions) ----
+export const getSubjects = async (req, res) => {
+    const { program, branch, semester } = req.query;
+    const match = { subject: { $nin: ["", null] } };
+    const p = normalize(program), b = normalize(branch), s = Number(semester);
+    if (typeof p === "string") match.program = p;
+    if (typeof b === "string") match.branch = b;
+    if (!isNaN(s) && semester !== undefined && semester !== "all") match.semester = s;
+
+    const rows = await Material.aggregate([
+        { $match: match },
+        { $group: { _id: { $toLower: "$subject" }, name: { $first: "$subject" }, count: { $sum: 1 } } },
+        { $sort: { count: -1, name: 1 } },
+        { $limit: 60 },
+        { $project: { _id: 0, name: 1, count: 1 } }
+    ]);
+    res.json({ subjects: rows });
+};
+
+// Public numbers for the landing page
+export const getStats = async (req, res) => {
+    const [notes, subjects, contributors] = await Promise.all([
+        Material.countDocuments({}),
+        Material.distinct("subject", { subject: { $nin: ["", null] } }),
+        Material.distinct("uploadedBy"),
+    ]);
+    res.set("Cache-Control", "public, max-age=300");
+    res.json({ notes, subjects: subjects.length, contributors: contributors.length });
+};
+
+// ---- Saved ("My stash") ----
+export const toggleSave = async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: "Material not found" });
+    if (!(await Material.exists({ _id: id }))) return res.status(404).json({ error: "Material not found" });
+
+    const user = await UserModel.findById(req.user.id).select("saved");
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const already = user.saved.some(m => m.toString() === id);
+    if (already) user.saved.pull(id);
+    else user.saved.push(id);
+    await user.save({ validateModifiedOnly: true });
+    res.json({ saved: !already });
+};
+
+export const getSavedIds = async (req, res) => {
+    const user = await UserModel.findById(req.user.id).select("saved").lean();
+    res.json({ ids: (user?.saved || []).map(String) });
+};
+
+export const getSaved = async (req, res) => {
+    const user = await UserModel.findById(req.user.id).select("saved").lean();
+    const ids = user?.saved || [];
+    const materials = await Material.find({ _id: { $in: ids } })
+        .populate({ path: "uploadedBy", select: "name isBanned _id", match: { isBanned: false } })
+        .lean();
+    // newest-saved first
+    const order = new Map(ids.map((id, i) => [String(id), i]));
+    materials.sort((a, b) => order.get(String(b._id)) - order.get(String(a._id)));
+    res.json({ materials: materials.filter(m => m.uploadedBy) });
 };

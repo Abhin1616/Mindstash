@@ -30,6 +30,10 @@ export const completeProfile = async (req, res) => {
     user.profileCompleted = true;
 
     await user.save();
+    if (!process.env.JWT_SECRET) {
+        console.error("JWT_SECRET is missing or empty in server/.env (a '#' in the value cuts it off)");
+        return res.status(500).json({ error: "Server is misconfigured: JWT_SECRET is not set" });
+    }
     const token = jwt.sign(
         { id: user._id, email: user.email },
         process.env.JWT_SECRET,

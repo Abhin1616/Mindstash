@@ -65,6 +65,7 @@ const userSchema = new mongoose.Schema({
             message: "Invalid semester for selected program and branch"
         }
     },
+    saved: [{ type: mongoose.Schema.Types.ObjectId, ref: "Material" }],
     profileCompleted: {
         type: Boolean,
         default: false

@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { motion } from 'framer-motion';
-import { BsChevronDown } from 'react-icons/bs';
+import { Link } from 'react-router-dom';
+import { Upload, Bookmark, ChevronRight } from 'lucide-react';
 import api from '../config/api';
 
 const Profile = ({ programs }) => {
@@ -9,7 +9,6 @@ const Profile = ({ programs }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({ name: '', program: '', branch: '', semester: '' });
     const [errors, setErrors] = useState({});
-    const [openDropdown, setOpenDropdown] = useState(null);
 
     useEffect(() => {
         api.get('/profile', { withCredentials: true })
@@ -36,7 +35,6 @@ const Profile = ({ programs }) => {
             ...(field === 'program' ? { branch: '', semester: '' } : {}),
             ...(field === 'branch' ? { semester: '' } : {}),
         }));
-        setOpenDropdown(null);
     };
 
     const validate = () => {
@@ -75,177 +73,95 @@ const Profile = ({ programs }) => {
         }
     };
 
-    const CustomDropdown = ({ label, field, options, disabled }) => {
-        const localRef = useRef(null);
+    const initials = (userData?.name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+    const err = (k) => errors[k] && <p className="text-red-600 dark:text-red-400 text-sm mt-1.5">{errors[k]}</p>;
 
-        useEffect(() => {
-            const handleClickOutside = (e) => {
-                if (localRef.current && !localRef.current.contains(e.target) && openDropdown === field) {
-                    setOpenDropdown(null);
-                }
-            };
-            document.addEventListener('mousedown', handleClickOutside);
-            return () => document.removeEventListener('mousedown', handleClickOutside);
-        }, [openDropdown, field]);
-
+    if (!userData) {
         return (
-            <div className="relative" ref={localRef}>
-                <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">{label}</label>
-                <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => setOpenDropdown(openDropdown === field ? null : field)}
-                    className={`
-                        w-full flex justify-between items-center px-3 py-2 rounded border
-                        transition-colors duration-200 ease-in-out
-                        ${disabled
-                            ? 'bg-gray-200 dark:bg-zinc-700 text-gray-500 dark:text-gray-400 cursor-not-allowed border-gray-300 dark:border-zinc-600'
-                            : 'bg-white dark:bg-zinc-900 text-gray-800 dark:text-white border-gray-300 dark:border-white/10 hover:border-blue-500 dark:hover:border-blue-500'
-                        }
-                    `}
-                >
-                    <span>{formData[field] || `Select ${label}`}</span>
-                    <BsChevronDown className="ml-2 text-xs" />
-                </button>
-                {openDropdown === field && (
-                    <motion.ul
-                        initial={{ opacity: 0, y: 5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 5 }}
-                        className="absolute z-20 mt-1 w-full max-h-32 overflow-y-auto bg-white dark:bg-zinc-800 shadow-lg rounded border dark:border-white/10 text-sm"
-                    >
-                        {options.map((opt, i) => (
-                            <li
-                                key={i}
-                                onClick={() => handleChange(field, opt)}
-                                className="px-3 py-2 hover:bg-blue-100 dark:hover:bg-zinc-700 cursor-pointer text-gray-800 dark:text-white"
-                            >
-                                {opt}
-                            </li>
-                        ))}
-                    </motion.ul>
-                )}
-                {errors[field] && <p className="text-red-500 text-xs mt-1">{errors[field]}</p>}
+            <div className="max-w-2xl mx-auto pt-10 space-y-4">
+                <div className="skeleton h-16 w-64" />
+                <div className="skeleton h-64 w-full" />
             </div>
         );
-    };
-
-    if (!userData) return <div className="text-center p-10 text-gray-800 dark:text-gray-300">Loading...</div>;
+    }
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden">
+        <div className="max-w-2xl mx-auto pt-8">
+            <div className="flex items-center gap-4">
+                <div className="grid place-items-center h-14 w-14 rounded-full bg-indigo-600 text-white text-lg font-semibold">{initials}</div>
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-semibold truncate">{userData.name}</h1>
+                    <p className="text-gray-500 dark:text-gray-400 truncate">{userData.email}</p>
+                </div>
+            </div>
 
-            <motion.div
-                initial={{ opacity: 0, y: 40, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-                className="relative w-full max-w-md bg-white dark:bg-zinc-800 border dark:border-white/10 rounded-xl p-6 space-y-6 z-10"
-            >
-                <h2 className="text-2xl font-semibold text-center text-gray-800 dark:text-white">Profile</h2>
+            <div className="mt-6 grid sm:grid-cols-2 gap-3">
+                <Link to="/uploads" className="surface flex items-center gap-3 p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                    <Upload size={18} className="text-gray-500" />
+                    <span className="flex-1 font-medium">My uploads</span>
+                    <ChevronRight size={16} className="text-gray-400" />
+                </Link>
+                <Link to="/saved" className="surface flex items-center gap-3 p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                    <Bookmark size={18} className="text-gray-500" />
+                    <span className="flex-1 font-medium">Saved notes</span>
+                    <ChevronRight size={16} className="text-gray-400" />
+                </Link>
+            </div>
 
-                <div className="space-y-4">
-                    {/* Name */}
+            <section className="surface mt-6">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-white/10">
+                    <h2 className="font-semibold">Academic details</h2>
+                    {!isEditing && <button onClick={() => setIsEditing(true)} className="btn-secondary !py-1.5">Edit</button>}
+                </div>
+
+                <div className="p-5 space-y-4">
                     <div>
-                        <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Name</label>
-                        {isEditing ? (
-                            <input
-                                type="text"
-                                value={formData.name}
-                                onChange={(e) => handleChange('name', e.target.value)}
-                                className="w-full p-2 rounded border dark:border-white/10 dark:bg-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                            />
-                        ) : (
-                            <div className="px-3 py-2 rounded bg-gray-100 dark:bg-zinc-900 text-sm text-gray-800 dark:text-white">
-                                {userData.name}
-                            </div>
-                        )}
-                        {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
+                        <label htmlFor="p-name" className="label">Name</label>
+                        <input id="p-name" className="input" value={formData.name} disabled={!isEditing} onChange={(e) => handleChange('name', e.target.value)} />
+                        {err('name')}
                     </div>
-
-                    {/* Email */}
-                    <div>
-                        <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Email</label>
-                        {isEditing ? (
-                            <>
-                                <input
-                                    type="email"
-                                    value={userData.email}
-                                    disabled
-                                    className="w-full p-2 rounded border cursor-not-allowed
-                                    bg-gray-200 dark:bg-zinc-700 text-gray-500 dark:text-gray-400
-                                    border-gray-300 dark:border-zinc-600 focus:outline-none"
-                                />
-                                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                    Email cannot be changed.
-                                </p>
-                            </>
-                        ) : (
-                            <div className="px-3 py-2 rounded bg-gray-100 dark:bg-zinc-900 text-sm text-gray-800 dark:text-white">
-                                {userData.email}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Dropdowns */}
-                    {isEditing ? (
-                        <>
-                            <CustomDropdown label="Program" field="program" options={programs.map(p => p.name)} />
-                            <CustomDropdown label="Branch" field="branch" options={branches.map(b => b.name)} disabled={!formData.program} />
-                            <CustomDropdown label="Semester" field="semester" options={semesterOptions} disabled={!formData.branch} />
-                        </>
-                    ) : (
-                        <>
-                            <div>
-                                <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Program</label>
-                                <div className="px-3 py-2 rounded bg-gray-100 dark:bg-zinc-900 text-sm text-gray-800 dark:text-white">
-                                    {userData.program}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Branch</label>
-                                <div className="px-3 py-2 rounded bg-gray-100 dark:bg-zinc-900 text-sm text-gray-800 dark:text-white">
-                                    {userData.branch}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Semester</label>
-                                <div className="px-3 py-2 rounded bg-gray-100 dark:bg-zinc-900 text-sm text-gray-800 dark:text-white">
-                                    {userData.semester}
-                                </div>
-                            </div>
-                        </>
-                    )}
-
-                    {/* Action Buttons */}
-                    <div className="flex justify-between gap-4 pt-4">
-                        {isEditing ? (
-                            <>
-                                <button
-                                    onClick={() => setIsEditing(false)}
-                                    className="flex-1 py-2 bg-gray-400 hover:bg-gray-500 text-white rounded"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleSave}
-                                    className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
-                                >
-                                    Save
-                                </button>
-                            </>
-                        ) : (
-                            <button
-                                onClick={() => setIsEditing(true)}
-                                className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
-                            >
-                                Edit
-                            </button>
-                        )}
+                    <div className="grid sm:grid-cols-3 gap-4">
+                        <div>
+                            <label htmlFor="p-program" className="label">Program</label>
+                            <select id="p-program" className="input" value={formData.program} disabled={!isEditing} onChange={(e) => handleChange('program', e.target.value)}>
+                                <option value="">Select</option>
+                                {programs.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+                            </select>
+                            {err('program')}
+                        </div>
+                        <div>
+                            <label htmlFor="p-branch" className="label">Branch</label>
+                            <select id="p-branch" className="input" value={formData.branch} disabled={!isEditing || !formData.program} onChange={(e) => handleChange('branch', e.target.value)}>
+                                <option value="">Select</option>
+                                {branches.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
+                            </select>
+                            {err('branch')}
+                        </div>
+                        <div>
+                            <label htmlFor="p-sem" className="label">Semester</label>
+                            <select id="p-sem" className="input" value={formData.semester} disabled={!isEditing || !formData.branch} onChange={(e) => handleChange('semester', e.target.value)}>
+                                <option value="">Select</option>
+                                {semesterOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+                            </select>
+                            {err('semester')}
+                        </div>
                     </div>
                 </div>
-            </motion.div>
+
+                {isEditing && (
+                    <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-200 dark:border-white/10">
+                        <button
+                            className="btn-secondary"
+                            onClick={() => {
+                                setFormData({ name: userData.name, program: userData.program, branch: userData.branch, semester: userData.semester.toString() });
+                                setErrors({});
+                                setIsEditing(false);
+                            }}
+                        >Cancel</button>
+                        <button className="btn-primary" onClick={handleSave}>Save changes</button>
+                    </div>
+                )}
+            </section>
         </div>
     );
 };

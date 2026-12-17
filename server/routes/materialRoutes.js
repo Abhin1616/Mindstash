@@ -11,7 +11,12 @@ import {
     getMyUploads,
     toggleUpvote,
     deleteMaterialAsModerator,
-    getMaterialById
+    getMaterialById,
+    getPublicMaterial,
+    getSubjects, getStats,
+    toggleSave,
+    getSavedIds,
+    getSaved
 } from "../controllers/materialController.js";
 import requireCompletedProfile from "../utils/requireCompletedProfile.js";
 import { checkBannedUser } from "../utils/checkBannedUser.js";
@@ -28,6 +33,12 @@ router.delete("/materials/:id", verifyToken, requireCompletedProfile, checkBanne
 router.get("/materials", asyncHandler(getMaterials));
 router.get("/materials/myuploads", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(getMyUploads));
 router.get("/materials/:id", verifyToken, requireCompletedProfile, requireRole("moderator"), asyncHandler(getMaterialById));
+router.get("/materials/:id/public", asyncHandler(getPublicMaterial));
+router.get("/subjects", asyncHandler(getSubjects));
+router.get("/stats", asyncHandler(getStats));
+router.get("/saved", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(getSaved));
+router.get("/saved/ids", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(getSavedIds));
+router.post("/materials/:id/save", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(toggleSave));
 router.post("/materials/:id/upvote", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(toggleUpvote));
 router.delete("/materials/:id/mod", verifyToken, requireCompletedProfile, requireRole("moderator"), asyncHandler(deleteMaterialAsModerator));
 

@@ -31,7 +31,7 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                         initial={{ scale: 0.95, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.95, opacity: 0 }}
-                        className="bg-white/90 dark:bg-gray-900/90 border dark:border-white/10 backdrop-blur-md rounded-2xl shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"
+                        className="bg-white/90 dark:bg-gray-900/90 border dark:border-white/10 backdrop-blur-md rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"
                     >
                         {/* Header */}
                         <div className="flex justify-between items-center px-4 py-3 border-b dark:border-zinc-700 bg-white/60 dark:bg-white/5 backdrop-blur-sm">

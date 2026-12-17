@@ -22,6 +22,19 @@ const materialSchema = new mongoose.Schema({
         enum: ['pdf', 'image'],
         required: true
     },
+    // What the file is: lecture notes, previous-year questions, syllabus...
+    type: {
+        type: String,
+        enum: ["notes", "pyq", "syllabus", "assignment", "other"],
+        default: 'notes'
+    },
+    // Subject name, e.g. "Engineering Physics" (optional for older uploads)
+    subject: {
+        type: String,
+        trim: true,
+        maxlength: 80,
+        default: ''
+    },
     program: {
         type: String,
         required: true

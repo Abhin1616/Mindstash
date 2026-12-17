@@ -17,8 +17,10 @@ import api from './config/api.js';
 import { toast } from 'react-hot-toast';
 import ModDashboard from './pages/ModDashboard.jsx';
 import ModerationUsers from './pages/ModerationUsers.jsx';
-import Landing from './pages/Landing.jsx';
+import MaterialPage from './pages/MaterialPage.jsx';
+import Saved from './pages/Saved.jsx';
 import Footer from './components/Footer.jsx';
+import Landing from './pages/Landing.jsx';
 
 const App = () => {
   const navigate = useNavigate();
@@ -31,6 +33,8 @@ const App = () => {
     branch: 'all',
     semester: 'all',
     search: '',
+    type: '',
+    subject: '',
   });
   const [currentUserId, setCurrentUserId] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -113,7 +117,7 @@ const App = () => {
       }
     }, 60000);
 
-    return () => clearInterval(interval);
+  return () => clearInterval(interval);
   }, []);
 
 
@@ -151,8 +155,21 @@ const App = () => {
   }, [loggedIn]);
 
 
+  const browse = (
+  <Dashboard
+    key={role}
+    role={role}
+    programs={programs}
+    filters={filters}
+    sortByRecent={sortByRecent}
+    setFilters={setFilters}
+    toggleSort={toggleSort}
+    currentUserId={currentUserId}
+  />
+  );
+
   return (
-    <div className="bg-zinc-50 dark:bg-zinc-900 text-gray-900 dark:text-white min-h-screen transition-colors duration-300">
+    <div className="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen">
       <Navbar
         key={role}
         handleLogout={handleLogout}
@@ -165,42 +182,12 @@ const App = () => {
         setRole={setRole}
       />
 
-      <main className="pt-16 px-2 sm:px-4 md:px-6 lg:px-8 pb-12 min-h-[calc(100vh-8rem)]">
+      <main className="pt-14 px-4 sm:px-6 lg:px-8 pb-12 min-h-[calc(100vh-8rem)]">
         <Routes>
-          <Route
-            path="/"
-            element={
-              !authChecked ? null : loggedIn ? (
-              <Dashboard
-                key={role}
-                role={role}
-                programs={programs}
-                filters={filters}
-                sortByRecent={sortByRecent}
-                setFilters={setFilters}
-                toggleSort={toggleSort}
-                currentUserId={currentUserId}
-              />
-              ) : (
-                <Landing programs={programs} setFilters={setFilters} />
-              )
-            }
-          />
-          <Route
-            path="/browse"
-            element={
-              <Dashboard
-                key={role}
-                role={role}
-                programs={programs}
-                filters={filters}
-                sortByRecent={sortByRecent}
-                setFilters={setFilters}
-                toggleSort={toggleSort}
-                currentUserId={currentUserId}
-              />
-            }
-          />
+          <Route path="/" element={!authChecked ? null : loggedIn ? browse : <Landing setFilters={setFilters} loggedIn={loggedIn} />} />
+          <Route path="/browse" element={browse} />
+          <Route path="/material/:id" element={<MaterialPage currentUserId={currentUserId} role={role} />} />
+          <Route path="/saved" element={<Saved />} />
           <Route path="/google-auth-success" element={<GoogleAuthSuccess />} />
           <Route path="/uploads" element={<MyUploads currentUserId={currentUserId} />} />
           <Route path="/community-guidelines" element={<Rules />} />

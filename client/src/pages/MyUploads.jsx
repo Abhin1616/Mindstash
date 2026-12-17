@@ -124,22 +124,22 @@ const MyUploads = ({ currentUserId }) => {
         lastMaterialRef.current = null;
     }, [currentUserId]);
     return (
-        <div className="p-4 space-y-6">
+        <div className="max-w-3xl mx-auto pt-8 space-y-6">
             {/* Use the same grid for heading/button and cards */}
-            <div className="grid grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 gap-3">
                 {/* Heading + button wrapped in the same padding as cards */}
-                <div className="p-2 sm:p-4">
+                <div className="mb-2">
                     <div className="flex items-center justify-between flex-wrap gap-3">
                         <div>
-                            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                                Your Uploaded Materials{materialCount > 0 && ` (${materialCount})`}
+                            <h2 className="text-2xl font-semibold">
+                                My uploads{materialCount > 0 && ` (${materialCount})`}
                             </h2>
                         </div>
                         <Link
                             to="/upload-material"
-                            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 transition active:scale-95"
+                            className="btn-primary"
                         >
-                            <Plus size={16} /> Upload a Material
+                            <Plus size={16} /> Upload notes
                         </Link>
                     </div>
                 </div>

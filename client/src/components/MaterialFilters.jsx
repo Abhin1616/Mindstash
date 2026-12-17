@@ -1,189 +1,103 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useEffect, useState } from "react";
+import api from "../config/api";
+import { MATERIAL_TYPES } from "../utils/materialMeta";
 
-const MaterialFilters = ({ filters, setFilters, sortByRecent, toggleSort, programs }) => {
-    const PROGRAMS = programs.map((p) => p.name);
-    const BRANCHES = programs.reduce((acc, program) => {
-        acc[program.name] = program.branches.map((b) => b.name);
-        return acc;
-    }, {});
+const selectCls = "input";
 
-    const SEMESTERS = (() => {
-        const selectedProgram = programs.find(p => p.name === filters.program);
-        const selectedBranch = selectedProgram?.branches.find(b => b.name === filters.branch);
-        const count = selectedBranch?.semesters || 0;
-        return Array.from({ length: count }, (_, i) => (i + 1).toString());
-    })();
+// One row in a vertical list: highlighted when selected, count on the right.
+const row = (active) =>
+    `w-full flex items-center justify-between gap-2 text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${active
+        ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900 font-medium"
+        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"
+    }`;
+const heading = "text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2 px-0.5";
 
-    const [showMobileFilters, setShowMobileFilters] = useState(false);
-    const [openDropdown, setOpenDropdown] = useState(null);
-    const filterRef = useRef(null);
-    const buttonRef = useRef(null);
+export default function MaterialFilters({ filters, setFilters, programs = [] }) {
+    const [subjects, setSubjects] = useState([]);
+    const [showAllSubjects, setShowAllSubjects] = useState(false);
 
-    const handleChange = (field, value) => {
-        setFilters(prev => ({
-            ...prev,
-            [field]: value,
-            ...(field === 'program' && { branch: 'all', semester: 'all' }),
-            ...(field === 'branch' && { semester: 'all' }),
-        }));
-        setOpenDropdown(null);
+    const branches = programs.find((p) => p.name === filters.program)?.branches || [];
+    const semesterCount = branches.find((b) => b.name === filters.branch)?.semesters || 0;
 
-        if (field === 'semester') {
-            setShowMobileFilters(false);
-        }
-    };
-
+    // Subjects that actually have uploads for the current program / branch / semester.
     useEffect(() => {
-        const handleClickOutside = (e) => {
-            if (
-                filterRef.current &&
-                !filterRef.current.contains(e.target) &&
-                !buttonRef.current.contains(e.target)
-            ) {
-                setOpenDropdown(null);
-                setShowMobileFilters(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+        const params = {};
+        if (filters.program !== "all") params.program = filters.program;
+        if (filters.branch !== "all") params.branch = filters.branch;
+        if (filters.semester !== "all") params.semester = filters.semester;
+        let cancelled = false;
+        api.get("/subjects", { params })
+            .then((res) => !cancelled && setSubjects(res.data?.subjects || []))
+            .catch(() => !cancelled && setSubjects([]));
+        return () => { cancelled = true; };
+    }, [filters.program, filters.branch, filters.semester]);
 
-    useEffect(() => {
-        document.body.style.overflow = showMobileFilters ? 'hidden' : '';
-    }, [showMobileFilters]);
-
-    const CustomDropdown = ({ label, field, options, disabled = false }) => (
-        <div className="relative w-full mdmat:w-48">
-            <label className="text-sm text-gray-600 dark:text-gray-300">{label}</label>
-            <button
-                disabled={disabled}
-                className={`w-full p-2 mt-1 text-left bg-white dark:bg-gray-800 border dark:border-gray-600 rounded shadow-sm flex justify-between items-center transition hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-700 ${disabled ? 'opacity-50' : ''
-                    }`}
-                onClick={() => setOpenDropdown(openDropdown === field ? null : field)}
-            >
-                <span className="text-gray-800 dark:text-gray-100">{filters[field] === 'all' ? `All ${label}` : filters[field]}</span>
-                <svg className="w-4 h-4 ml-2 text-gray-500 dark:text-gray-300" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-            </button>
-
-            {openDropdown === field && (
-                <div className="absolute z-30 mt-1 w-full max-h-40 overflow-y-auto bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded shadow-lg">
-                    <div
-                        className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-gray-700 ${filters[field] === 'all' ? 'bg-indigo-50 dark:bg-gray-700 text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
-                            }`}
-                        onClick={() => handleChange(field, 'all')}
-                    >
-                        All {label}
-                    </div>
-                    {options.map((val, i) => (
-                        <div
-                            key={i}
-                            className={`px-3 py-2 cursor-pointer text-sm hover:bg-indigo-50 dark:hover:bg-gray-700 ${filters[field] === val ? 'bg-indigo-50 dark:bg-gray-700 text-indigo-700 dark:text-indigo-400 font-semibold' : 'dark:text-gray-200'
-                                }`}
-                            onClick={() => handleChange(field, val)}
-                        >
-                            {val}
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
+    const set = (patch) => setFilters((f) => ({ ...f, subject: "", ...patch }));
+    const visibleSubjects = showAllSubjects ? subjects : subjects.slice(0, 10);
 
     return (
-        <div className="w-full relative">
-            {/* Mobile Filters */}
-            <div className="mdmat:hidden flex justify-between items-center mb-2 relative z-30">
-                <button
-                    ref={buttonRef}
-                    className={`text-sm font-medium border px-3 py-1 rounded flex items-center gap-1 transition ${showMobileFilters
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow'
-                        : 'text-indigo-600 bg-white dark:bg-gray-800 dark:text-indigo-400 border-indigo-600 hover:bg-indigo-50 dark:hover:bg-gray-700'
-                        }`}
-                    onClick={() => setShowMobileFilters(prev => !prev)}
-                >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L15 14.414V19a1 1 0 01-.553.894l-4 2A1 1 0 019 21v-6.586L3.293 6.707A1 1 0 013 6V4z" />
-                    </svg>
-                    Filters
-                </button>
+        <div className="space-y-6">
+            <div className="space-y-3">
+                <p className={heading}>Your course</p>
+                <select className={selectCls} aria-label="Program" value={filters.program} onChange={(e) => set({ program: e.target.value, branch: "all", semester: "all" })}>
+                    <option value="all">All programs</option>
+                    {programs.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+                </select>
+                <select className={selectCls} aria-label="Branch" value={filters.branch} disabled={filters.program === "all"} onChange={(e) => set({ branch: e.target.value, semester: "all" })}>
+                    <option value="all">All branches</option>
+                    {branches.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
+                </select>
+                <select className={selectCls} aria-label="Semester" value={filters.semester} disabled={filters.branch === "all"} onChange={(e) => set({ semester: e.target.value })}>
+                    <option value="all">All semesters</option>
+                    {Array.from({ length: semesterCount }, (_, i) => (
+                        <option key={i + 1} value={String(i + 1)}>Semester {i + 1}</option>
+                    ))}
+                </select>
+            </div>
 
-                <div className={`flex items-center gap-1 transition-all duration-200 ${showMobileFilters ? 'blur-[2px] pointer-events-none' : ''}`}>
-                    <button
-                        onClick={() => !sortByRecent && toggleSort()}
-                        className={`px-2.5 py-1 text-xs rounded font-medium border ${sortByRecent
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
-                            }`}
-                    >
-                        Recent
-                    </button>
-                    <button
-                        onClick={() => sortByRecent && toggleSort()}
-                        className={`px-2.5 py-1 text-xs rounded font-medium border ${!sortByRecent
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
-                            }`}
-                    >
-                        Top
-                    </button>
+            <div role="group" aria-label="Material type">
+                <p className={heading}>Type</p>
+                <div className="space-y-0.5">
+                    <button className={row(!filters.type)} onClick={() => setFilters((f) => ({ ...f, type: "" }))}>All types</button>
+                    {MATERIAL_TYPES.filter((t) => t.value !== "other").map((t) => (
+                        <button
+                            key={t.value}
+                            className={row(filters.type === t.value)}
+                            aria-pressed={filters.type === t.value}
+                            onClick={() => setFilters((f) => ({ ...f, type: f.type === t.value ? "" : t.value }))}
+                        >
+                            {t.label}
+                        </button>
+                    ))}
                 </div>
             </div>
 
-            {showMobileFilters && <div className="fixed inset-0 z-10 backdrop-blur-[2px] bg-black/10 dark:bg-black/20 transition-opacity duration-150" />}
-
-            {showMobileFilters && (
-                <div
-                    ref={filterRef}
-                    className="absolute left-0 right-0 mt-2 z-20 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-col gap-3 mx-2 animate-slide-down origin-top ml-0"
-                >
-                    <CustomDropdown label="Programs" field="program" options={PROGRAMS} />
-                    <CustomDropdown label="Branches" field="branch" options={BRANCHES[filters.program] || []} disabled={filters.program === 'all'} />
-                    <CustomDropdown label="Semesters" field="semester" options={SEMESTERS} disabled={filters.branch === 'all'} />
+            {subjects.length > 0 && (
+                <div>
+                    <p className={heading}>Subjects</p>
+                    <div className="space-y-0.5">
+                        {visibleSubjects.map((s) => {
+                            const active = filters.subject?.toLowerCase() === s.name.toLowerCase();
+                            return (
+                                <button
+                                    key={s.name}
+                                    className={row(active)}
+                                    aria-pressed={active}
+                                    onClick={() => setFilters((f) => ({ ...f, subject: active ? "" : s.name }))}
+                                >
+                                    <span className="truncate">{s.name}</span>
+                                    <span className={`text-xs tabular-nums ${active ? "opacity-70" : "text-gray-400"}`}>{s.count}</span>
+                                </button>
+                            );
+                        })}
+                        {subjects.length > 10 && (
+                            <button onClick={() => setShowAllSubjects((v) => !v)} className="px-2.5 py-1 text-sm text-indigo-700 dark:text-indigo-300 hover:underline">
+                                {showAllSubjects ? "Show fewer" : `Show ${subjects.length - 10} more`}
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
-
-            {/* Desktop Filters */}
-            <div className="hidden mdmat:block">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="flex gap-4 flex-wrap items-end">
-                        <div className="w-[200px]">
-                            <CustomDropdown label="Programs" field="program" options={PROGRAMS} />
-                        </div>
-                        <div className="w-[200px]">
-                            <CustomDropdown label="Branches" field="branch" options={BRANCHES[filters.program] || []} disabled={filters.program === 'all'} />
-                        </div>
-                        <div className="w-[180px]">
-                            <CustomDropdown label="Semesters" field="semester" options={SEMESTERS} disabled={filters.branch === 'all'} />
-                        </div>
-                    </div>
-
-                    <div className="flex items-end gap-2">
-                        <button
-                            onClick={() => !sortByRecent && toggleSort()}
-                            className={`px-4 py-2 text-sm rounded font-medium border ${sortByRecent
-                                ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
-                                }`}
-                        >
-                            Recent
-                        </button>
-                        <button
-                            onClick={() => sortByRecent && toggleSort()}
-                            className={`px-4 py-2 text-sm rounded font-medium border ${!sortByRecent
-                                ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-gray-600'
-                                }`}
-                        >
-                            Top
-                        </button>
-                    </div>
-                </div>
-            </div>
         </div>
     );
-};
-
-export default MaterialFilters;
-
+}

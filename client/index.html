@@ -7,9 +7,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MindStash – Study notes, shared by students</title>
   <meta name="description" content="MindStash is a student-first platform to find, share and study academic notes, with an AI assistant that can summarize notes and make quizzes." />
-  <meta name="theme-color" content="#1f6b44" />
+  <meta name="theme-color" content="#1a7f56" />
   <meta property="og:title" content="MindStash" />
   <meta property="og:description" content="Find and share study notes by program, branch and semester. Summaries, quizzes and flashcards powered by AI." />
+  <script>
+    // Apply the saved theme, or the device/browser theme, before first paint (no flash).
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body>

@@ -42,15 +42,15 @@ const MyReports = () => {
     }
 
     return (
-        <div className="p-4 sm:p-6 max-w-4xl mx-auto">
-            <h2 className="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">My Reports</h2>
+        <div className="max-w-3xl mx-auto pt-8">
+            <h2 className="text-2xl font-semibold mb-4">My Reports</h2>
             <div className="space-y-4">
                 {reports.map((report) => {
                     const brokenRules = getBrokenRuleDetails(report.brokenRules);
                     return (
                         <div
                             key={report._id}
-                            className="rounded-2xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm bg-white dark:bg-zinc-900"
+                            className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 shadow-sm bg-white dark:bg-zinc-900"
                         >
                             <div className="flex justify-between items-center mb-2">
                                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
