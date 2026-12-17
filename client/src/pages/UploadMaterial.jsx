@@ -118,14 +118,14 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                 <div className="surface p-5 sm:p-6 space-y-5">
                     <div>
                         <label htmlFor="title" className="label">Title</label>
-                        <input id="title" className="input" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Module 3: Process scheduling" />
+                        <input id="title" className="input" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} placeholder="Chapter, topic or paper name" />
                         {field('title')}
                     </div>
 
                     <div className="grid sm:grid-cols-[1fr_200px] gap-4">
                         <div>
                             <label htmlFor="subject" className="label">Subject</label>
-                            <input id="subject" className="input" list="subject-options" value={subject} maxLength={80} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Operating Systems" autoComplete="off" />
+                            <input id="subject" className="input" list="subject-options" value={subject} maxLength={80} onChange={(e) => setSubject(e.target.value)} placeholder="Subject name, as in your syllabus" autoComplete="off" />
                             <datalist id="subject-options">
                                 {subjectOptions.map((name) => <option key={name} value={name} />)}
                             </datalist>

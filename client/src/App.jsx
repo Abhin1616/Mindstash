@@ -188,6 +188,7 @@ const App = () => {
         <Routes>
           <Route path="/" element={!authChecked ? null : loggedIn ? browse : <Landing setFilters={setFilters} loggedIn={loggedIn} />} />
           <Route path="/browse" element={browse} />
+          <Route path="/about" element={<Landing setFilters={setFilters} loggedIn={loggedIn} />} />
           <Route path="/material/:id" element={<MaterialPage currentUserId={currentUserId} role={role} />} />
           <Route path="/saved" element={<Saved />} />
           <Route path="/google-auth-success" element={<GoogleAuthSuccess />} />
@@ -210,6 +211,8 @@ const App = () => {
                 programs={programs}
                 setLoggedIn={setLoggedIn}
                 setCurrentUserId={setCurrentUserId}
+                loggedIn={loggedIn}
+                handleLogout={handleLogout}
               />
             }
           />

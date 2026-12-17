@@ -55,7 +55,7 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
                 <div className="grid grid-cols-[1fr_150px] gap-3">
                     <div>
                         <label className="label" htmlFor="em-subject">Subject</label>
-                        <input id="em-subject" className="input" list="em-subjects" maxLength={80} value={form.subject} onChange={set("subject")} placeholder="e.g. Operating Systems" autoComplete="off" />
+                        <input id="em-subject" className="input" list="em-subjects" maxLength={80} value={form.subject} onChange={set("subject")} placeholder="Subject name" autoComplete="off" />
                         <datalist id="em-subjects">{options.map((o) => <option key={o} value={o} />)}</datalist>
                     </div>
                     <div>

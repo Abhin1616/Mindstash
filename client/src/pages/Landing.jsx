@@ -1,18 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, ArrowRight, FileText, Sparkles, Bookmark, Link2 } from "lucide-react";
+import { Search, ArrowRight, FileText, ListChecks, Layers, MessageSquare, Upload, Github, ShieldCheck, Gauge, Lock, Users } from "lucide-react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import api from "../config/api";
 import { typeLabel } from "../utils/materialMeta";
 dayjs.extend(relativeTime);
 
-const FEATURES = [
-    { icon: Search, title: "Find by subject, not by scrolling", text: "Filter by program, branch and semester, then narrow to a single subject or type of material." },
-    { icon: FileText, title: "Papers and syllabus, not just notes", text: "Previous year question papers, syllabus and assignments are tagged separately so you can jump straight to them." },
-    { icon: Sparkles, title: "AI that reads the actual file", text: "Ask questions about a note, or turn it into a summary, quiz or flashcards. Results are saved so the next student gets them instantly." },
-    { icon: Link2, title: "Every note has its own link", text: "Open it in the browser without logging in, and share the link in your class group." },
-];
 
 export default function Landing({ setFilters, loggedIn }) {
     const navigate = useNavigate();
@@ -67,7 +61,7 @@ export default function Landing({ setFilters, loggedIn }) {
                             <input
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search a subject, e.g. Operating Systems"
+                                placeholder="Search by subject or topic"
                                 aria-label="Search notes"
                                 className="input !py-2.5 !pl-10 !text-base"
                             />
@@ -136,24 +130,106 @@ export default function Landing({ setFilters, loggedIn }) {
                 ))}
             </section>
 
-            {/* Features */}
-            <section className="grid md:grid-cols-[1fr_1.6fr] gap-8 md:gap-16 py-16 sm:py-20">
+            {/* Study mode showcase */}
+            <section className="grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-16 items-center py-16 sm:py-20">
                 <div>
-                    <h2 className="text-2xl sm:text-3xl font-semibold">Made for exam week.</h2>
-                    <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-sm">
-                        No ads, no paywall. The point is that the next batch doesn't start from zero.
+                    <p className="eyebrow">Study mode</p>
+                    <h2 className="mt-2 text-2xl sm:text-3xl font-semibold">Read the note. Study it in the same window.</h2>
+                    <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-md">
+                        Every note opens next to an AI panel that works from the actual file, not from guesses.
                     </p>
+                    <ul className="mt-6 space-y-4">
+                        {[
+                            [FileText, "Summary", "Overview, key topics, definitions and likely exam questions."],
+                            [ListChecks, "Quiz", "Multiple-choice questions with instant feedback and a score."],
+                            [Layers, "Flashcards", "Flip cards you can shuffle through before the exam."],
+                            [MessageSquare, "Ask", "Ask a question about the note and get an answer from it."],
+                        ].map(([Icon, title, text]) => (
+                            <li key={title} className="flex gap-3">
+                                <span className="mt-0.5 grid place-items-center h-8 w-8 shrink-0 rounded-md bg-gray-100 dark:bg-white/10"><Icon size={16} /></span>
+                                <span><span className="font-medium">{title}</span><span className="block text-sm text-gray-600 dark:text-gray-400">{text}</span></span>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">Results are saved per note, so the next student gets them instantly.</p>
                 </div>
-                <ul className="divide-y divide-gray-200 dark:divide-white/10 border-y border-gray-200 dark:border-white/10">
-                    {FEATURES.map(({ icon: Icon, title, text }) => (
-                        <li key={title} className="flex gap-4 py-5">
-                            <span className="mt-0.5 grid place-items-center h-9 w-9 shrink-0 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200">
-                                <Icon size={18} />
-                            </span>
-                            <span>
-                                <span className="block font-medium">{title}</span>
-                                <span className="block mt-1 text-sm text-gray-600 dark:text-gray-400">{text}</span>
-                            </span>
+
+                {/* Wireframe of the split view */}
+                <div aria-hidden className="surface p-3 sm:p-4">
+                    <div className="grid grid-cols-[1.25fr_1fr] gap-3">
+                        <div className="rounded-md bg-gray-100 dark:bg-white/5 p-4 space-y-2.5">
+                            <div className="h-3 w-2/5 rounded bg-gray-300 dark:bg-white/20" />
+                            {[90, 100, 84, 96, 70, 100, 88, 60].map((w, i) => (
+                                <div key={i} className="h-2 rounded bg-gray-200 dark:bg-white/10" style={{ width: `${w}%` }} />
+                            ))}
+                            <div className="h-16 rounded bg-gray-200/70 dark:bg-white/10 mt-3" />
+                            {[100, 78, 92].map((w, i) => (
+                                <div key={i} className="h-2 rounded bg-gray-200 dark:bg-white/10" style={{ width: `${w}%` }} />
+                            ))}
+                        </div>
+                        <div className="rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-950 overflow-hidden">
+                            <div className="flex gap-3 px-3 pt-3 border-b border-gray-200 dark:border-white/10 text-[11px] font-medium text-gray-400">
+                                <span>Summary</span><span className="text-gray-900 dark:text-white border-b-2 border-indigo-600 pb-2 -mb-px">Quiz</span><span>Cards</span>
+                            </div>
+                            <div className="p-3 space-y-2.5">
+                                <div className="flex justify-between text-[10px] text-gray-400"><span>Question 3 of 8</span><span>Score 2</span></div>
+                                <div className="h-1 rounded bg-gray-200 dark:bg-white/10"><div className="h-full w-1/3 rounded bg-indigo-600" /></div>
+                                <div className="space-y-1.5 pt-1"><div className="h-2.5 w-full rounded bg-gray-300 dark:bg-white/20" /><div className="h-2.5 w-2/3 rounded bg-gray-300 dark:bg-white/20" /></div>
+                                {[0, 1, 2, 3].map((i) => (
+                                    <div key={i} className={`flex items-center gap-2 rounded border px-2 py-2 ${i === 1 ? "border-green-500 bg-green-50 dark:bg-green-500/10" : "border-gray-200 dark:border-white/10"}`}>
+                                        <span className="h-2 w-2 rounded-full bg-gray-300 dark:bg-white/20" />
+                                        <span className="h-2 rounded bg-gray-200 dark:bg-white/15" style={{ width: `${[70, 55, 80, 62][i]}%` }} />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Two audiences */}
+            <section className="grid md:grid-cols-2 border-y border-gray-200 dark:border-white/10 md:divide-x divide-gray-200 dark:divide-white/10">
+                <div className="py-10 md:pr-12">
+                    <p className="eyebrow">If you're studying</p>
+                    <ol className="mt-4 space-y-4">
+                        {["Pick your program, branch and semester.", "Filter down to a subject, or search by topic.", "Open the note, study it with AI, and save it for later."].map((t, i) => (
+                            <li key={t} className="flex gap-3"><span className="font-mono text-sm text-gray-400 pt-0.5">0{i + 1}</span><span>{t}</span></li>
+                        ))}
+                    </ol>
+                </div>
+                <div className="py-10 md:pl-12 border-t md:border-t-0 border-gray-200 dark:border-white/10">
+                    <p className="eyebrow">If you have notes</p>
+                    <ol className="mt-4 space-y-4">
+                        {["Log in with Google or email.", "Upload a PDF or a clear photo, and tag the subject and type.", "Students find it, and your upvotes show it helped."].map((t, i) => (
+                            <li key={t} className="flex gap-3"><span className="font-mono text-sm text-gray-400 pt-0.5">0{i + 1}</span><span>{t}</span></li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+
+            {/* About the project */}
+            <section className="py-16 sm:py-20 grid lg:grid-cols-[1fr_1.2fr] gap-10 lg:gap-16">
+                <div>
+                    <p className="eyebrow">About the project</p>
+                    <h2 className="mt-2 text-2xl sm:text-3xl font-semibold">A full-stack project, built to be used.</h2>
+                    <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-md">
+                        MindStash is a student-run study material platform: authentication, file uploads, moderation, and an AI study assistant with cost controls.
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-2">
+                        {["React", "Vite", "Tailwind CSS", "Node.js", "Express", "MongoDB", "Cloudinary", "Gemini API"].map((t) => <span key={t} className="tag !px-2 !py-1 !text-sm">{t}</span>)}
+                    </div>
+                    <a href="https://github.com/Abhin1616/Mindstash" target="_blank" rel="noreferrer" className="btn-secondary mt-6"><Github size={16} /> View source on GitHub</a>
+                </div>
+                <ul className="divide-y divide-gray-200 dark:divide-white/10 border-y border-gray-200 dark:border-white/10 self-start">
+                    {[
+                        [Lock, "Secure sessions", "JWT in httpOnly cookies, Google OAuth, hashed passwords, validated input."],
+                        [Gauge, "Abuse and cost controls", "Rate limits on login and AI calls, a daily AI quota per user, and a shared cache so repeat requests cost nothing."],
+                        [ShieldCheck, "Moderation built in", "Reports, rule-based removals, notifications to uploaders, and user bans, all behind role checks."],
+                        [Users, "Community signals", "Upvotes, saved notes and public links to every note."],
+                    ].map(([Icon, title, text]) => (
+                        <li key={title} className="flex gap-4 py-4">
+                            <span className="mt-0.5 grid place-items-center h-8 w-8 shrink-0 rounded-md bg-gray-100 dark:bg-white/10"><Icon size={16} /></span>
+                            <span><span className="block font-medium">{title}</span><span className="block mt-0.5 text-sm text-gray-600 dark:text-gray-400">{text}</span></span>
                         </li>
                     ))}
                 </ul>
@@ -166,7 +242,7 @@ export default function Landing({ setFilters, loggedIn }) {
                     <p className="mt-1 text-gray-600 dark:text-gray-400">Upload them in under a minute and help the next batch.</p>
                 </div>
                 <div className="flex gap-2 shrink-0">
-                    <Link to={loggedIn ? "/upload-material" : "/auth"} className="btn-primary">{loggedIn ? "Upload notes" : "Log in to upload"}</Link>
+                    <Link to={loggedIn ? "/upload-material" : "/auth"} className="btn-primary"><Upload size={16} /> {loggedIn ? "Upload notes" : "Log in to upload"}</Link>
                     <Link to="/browse" className="btn-secondary">Browse notes</Link>
                 </div>
             </section>

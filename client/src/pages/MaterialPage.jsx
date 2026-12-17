@@ -11,6 +11,7 @@ import MaterialRow from "../components/MaterialRow";
 import ReportMaterial from "./ReportMaterial";
 import ModeratorRemoveModal from "../components/ModeratorRemoveModal";
 import StudyPanel from "../components/StudyPanel";
+import OverflowMenu from "../components/OverflowMenu";
 import EditMaterialModal from "../components/EditMaterialModal";
 dayjs.extend(relativeTime);
 
@@ -143,7 +144,13 @@ export default function MaterialPage({ currentUserId, role }) {
                         <Bookmark size={15} className={saved ? "fill-current text-indigo-600 dark:text-indigo-400" : ""} /> {saved ? "Saved" : "Save"}
                     </button>
                     <button onClick={share} className={quiet} title="Share"><Share2 size={15} /></button>
-                    {canEdit && <button onClick={() => setEditing(true)} className={quiet} title="Edit details"><Pencil size={15} /></button>}
+                    <OverflowMenu
+                        items={[
+                            canEdit && { label: "Edit details", icon: Pencil, onClick: () => setEditing(true) },
+                            !isUploader && role !== "moderator" && { label: "Report this note", icon: Flag, onClick: () => (currentUserId ? setReporting(true) : needLogin()), danger: true },
+                            role === "moderator" && !isUploader && { label: "Remove note…", icon: Trash2, onClick: () => setModRemove(true), danger: true },
+                        ]}
+                    />
                 </div>
             </header>
 
@@ -176,7 +183,7 @@ export default function MaterialPage({ currentUserId, role }) {
                 </div>
             </div>
 
-            <div className="mt-8 grid lg:grid-cols-[minmax(0,1fr)_420px] gap-4">
+            <div className="mt-8">
                 <section>
                     <h2 className="text-base font-semibold mb-1">{m.subject ? `More in ${m.subject}` : `More from Semester ${m.semester}`}</h2>
                     {related.length === 0 ? (
@@ -185,14 +192,6 @@ export default function MaterialPage({ currentUserId, role }) {
                         <div className="grid sm:grid-cols-2 gap-x-6">{related.map((r) => <MaterialRow key={r._id} material={r} />)}</div>
                     )}
                 </section>
-                <div className="flex gap-4 text-sm text-gray-500 dark:text-gray-400 lg:justify-end lg:items-start lg:pt-1">
-                    {!isUploader && role !== "moderator" && (
-                        <button onClick={() => (currentUserId ? setReporting(true) : needLogin())} className="inline-flex items-center gap-1.5 hover:text-red-600"><Flag size={14} /> Report this upload</button>
-                    )}
-                    {role === "moderator" && !isUploader && (
-                        <button onClick={() => setModRemove(true)} className="inline-flex items-center gap-1.5 text-red-600"><Trash2 size={14} /> Remove (moderator)</button>
-                    )}
-                </div>
             </div>
 
             {editing && <EditMaterialModal material={m} onClose={() => setEditing(false)} onSaved={(u) => setM((prev) => ({ ...prev, ...u }))} />}

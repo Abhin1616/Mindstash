@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Bookmark, Pencil } from 'lucide-react';
+import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Bookmark, Pencil, Ban } from 'lucide-react';
 import { typeLabel } from '../utils/materialMeta';
+import OverflowMenu from './OverflowMenu';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import getDownloadUrl from '../utils/getDownloadUrl';
@@ -144,12 +145,6 @@ const MaterialCard = ({
                     {role === "moderator" && showEmail && uploadedBy?.email && (
                         <div className="text-xs mt-1 flex flex-col sm:flex-row sm:items-center gap-1">
                             <span className="text-indigo-700 dark:text-indigo-300">{uploadedBy.email}</span>
-                            <button
-                                onClick={() => setBanUser({ id: uploadedBy?._id, name: uploadedBy?.name, email: uploadedBy?.email })}
-                                className="text-red-600 dark:text-red-400 border border-red-500 dark:border-red-400 hover:bg-red-100 dark:hover:bg-red-800 px-2 py-0.5 rounded-md text-xs transition-all"
-                            >
-                                Ban User
-                            </button>
                         </div>
                     )}
                 </div>
@@ -167,26 +162,16 @@ const MaterialCard = ({
                     <button onClick={download} disabled={isDeleting} className={quiet}>
                         <Download size={15} /> Download
                     </button>
-                    {!isUploader && role !== 'moderator' && (
-                        <button onClick={onReport} disabled={!currentUserId || isDeleting} className={`${quiet} hover:!text-red-600`}>
-                            <Flag size={15} /> Report
-                        </button>
-                    )}
-                    {role === 'moderator' && !isUploader && (
-                        <button onClick={() => setModRemoveMaterialId(_id)} disabled={isDeleting} className="btn-danger !px-3 !py-1.5">
-                            <Trash2 size={15} /> Remove
-                        </button>
-                    )}
-                    {onEdit && (
-                        <button onClick={() => onEdit(material)} className={quiet}>
-                            <Pencil size={15} /> Edit
-                        </button>
-                    )}
-                    {isUploader && (
-                        <button onClick={() => setConfirmingDeleteId(_id)} disabled={isDeleting} className={`${quiet} hover:!text-red-600`}>
-                            <Trash2 size={15} /> Delete
-                        </button>
-                    )}
+                    <OverflowMenu
+                        className="ml-auto"
+                        items={[
+                            onEdit && { label: 'Edit details', icon: Pencil, onClick: () => onEdit(material) },
+                            !isUploader && role !== 'moderator' && { label: 'Report this note', icon: Flag, onClick: () => (currentUserId ? onReport() : null), danger: true },
+                            role === 'moderator' && !isUploader && { label: 'Remove note…', icon: Trash2, onClick: () => setModRemoveMaterialId(_id), danger: true },
+                            role === 'moderator' && !isUploader && setBanUser && { label: 'Ban uploader…', icon: Ban, onClick: () => setBanUser({ id: uploadedBy?._id, name: uploadedBy?.name, email: uploadedBy?.email }), danger: true },
+                            isUploader && { label: 'Delete…', icon: Trash2, onClick: () => setConfirmingDeleteId(_id), danger: true, divider: !!onEdit },
+                        ]}
+                    />
                 </div>
             </div>
 

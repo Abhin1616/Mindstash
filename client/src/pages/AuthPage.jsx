@@ -6,7 +6,7 @@ import api from '../config/api';
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supportEmail } from '../constants';
 
-const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
+const AuthPage = ({ programs, setLoggedIn, setCurrentUserId, loggedIn, handleLogout }) => {
     const navigate = useNavigate();
     const [isLogin, setIsLogin] = useState(true);
     const [formData, setFormData] = useState({
@@ -133,6 +133,21 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
             {err(field)}
         </div>
     );
+
+    if (loggedIn) {
+        return (
+            <div className="min-h-[calc(100vh-10rem)] flex items-center justify-center py-10">
+                <div className="surface p-6 w-full max-w-sm text-center">
+                    <h1 className="text-lg font-semibold">You're already signed in</h1>
+                    <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-400">Log out first if you want to use a different account.</p>
+                    <div className="mt-5 flex gap-2">
+                        <button onClick={() => navigate('/')} className="btn-primary flex-1">Go to notes</button>
+                        <button onClick={handleLogout} className="btn-secondary flex-1">Log out</button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-[calc(100vh-10rem)] flex items-center justify-center py-10">

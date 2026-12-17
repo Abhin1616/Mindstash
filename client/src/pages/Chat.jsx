@@ -16,9 +16,9 @@ const QUICK_ACTIONS = [
 ];
 
 const SUGGESTIONS = [
-    "Explain deadlock in operating systems with an example",
-    "Difference between TCP and UDP",
-    "Give me a 7-day revision plan for DBMS",
+    "Explain a concept in simple words, with an example",
+    "Compare two topics in a table",
+    "Make a 7-day revision plan for my exam",
 ];
 
 const Chat = () => {
