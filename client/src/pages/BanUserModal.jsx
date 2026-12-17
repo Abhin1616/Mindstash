@@ -43,49 +43,49 @@ const BanUserModal = ({ user, onClose }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
         >
-            <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-xl w-full max-w-md p-6 relative">
+            <div className="surface !shadow-xl w-full max-w-md p-6 relative">
                 <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 text-zinc-500 hover:text-red-500"
+                    className="absolute top-4 right-4 p-1 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
                 >
                     <X className="w-5 h-5" />
                 </button>
 
-                <h2 className="text-xl font-semibold mb-4 text-zinc-800 dark:text-zinc-100">
+                <h2 className="text-lg font-semibold mb-4">
                     Ban User
                 </h2>
 
                 <form onSubmit={handleBan} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                        <label className="label">
                             Name
                         </label>
                         <input
                             disabled
                             value={user.name}
-                            className="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white border border-zinc-300 dark:border-zinc-700"
+                            className="input"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                        <label className="label">
                             Email
                         </label>
                         <input
                             disabled
                             value={user.email}
-                            className="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white border border-zinc-300 dark:border-zinc-700"
+                            className="input"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                        <label className="label">
                             Reason for Ban
                         </label>
                         <textarea
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            className="w-full px-3 py-2 h-24 resize-none rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white"
+                            className="input h-24 resize-none"
                             placeholder="Provide a clear reason for banning..."
                         />
                         {error && (
@@ -96,7 +96,7 @@ const BanUserModal = ({ user, onClose }) => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-2 px-4 rounded-lg bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50"
+                        className="btn w-full bg-red-600 text-white hover:bg-red-700"
                     >
                         {loading ? "Banning..." : "Confirm Ban"}
                     </button>

@@ -3,16 +3,18 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import toast from "react-hot-toast";
-import { Download, Bookmark, Share2, Sparkles, Flag, ThumbsUp, Trash2, Link2, ArrowLeft } from "lucide-react";
+import { Download, Bookmark, Share2, Flag, ThumbsUp, Trash2, ArrowLeft, Pencil, BookOpen, GraduationCap } from "lucide-react";
 import api from "../config/api";
 import getDownloadUrl from "../utils/getDownloadUrl";
 import { typeLabel } from "../utils/materialMeta";
 import MaterialRow from "../components/MaterialRow";
 import ReportMaterial from "./ReportMaterial";
 import ModeratorRemoveModal from "../components/ModeratorRemoveModal";
+import StudyPanel from "../components/StudyPanel";
+import EditMaterialModal from "../components/EditMaterialModal";
 dayjs.extend(relativeTime);
 
-const quiet = "inline-flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg border border-gray-300 dark:border-white/15 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50";
+const quiet = "btn-secondary !px-3";
 
 export default function MaterialPage({ currentUserId, role }) {
     const { id } = useParams();
@@ -24,6 +26,8 @@ export default function MaterialPage({ currentUserId, role }) {
     const [reporting, setReporting] = useState(false);
     const [modRemove, setModRemove] = useState(false);
     const [viewerLoaded, setViewerLoaded] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [pane, setPane] = useState("note"); // mobile: note | study
 
     useEffect(() => {
         setState("loading"); setM(null); setViewerLoaded(false);
@@ -89,14 +93,14 @@ export default function MaterialPage({ currentUserId, role }) {
 
     if (state === "loading") {
         return (
-            <div className="max-w-4xl mx-auto px-4 pt-10 space-y-4">
+            <div className="max-w-6xl mx-auto pt-8 space-y-4">
                 <div className="skeleton h-4 w-48" /><div className="skeleton h-9 w-2/3" /><div className="skeleton h-[60vh] w-full" />
             </div>
         );
     }
     if (state !== "ok") {
         return (
-            <div className="max-w-xl mx-auto px-4 pt-24 text-center">
+            <div className="max-w-xl mx-auto pt-24 text-center">
                 <h1 className="text-2xl font-semibold">{state === "missing" ? "This note isn't available" : "Couldn't load this note"}</h1>
                 <p className="mt-2 text-gray-600 dark:text-gray-400">{state === "missing" ? "It may have been removed by the uploader or a moderator." : "Check your connection and try again."}</p>
                 <Link to="/" className="btn-primary mt-6">Back to browse</Link>
@@ -105,72 +109,93 @@ export default function MaterialPage({ currentUserId, role }) {
     }
 
     const isUploader = currentUserId && m.uploadedBy?._id === currentUserId;
+    const canEdit = isUploader || role === "moderator";
     const upvoted = m.upvotes?.includes(currentUserId);
-    const askAi = `/chat?material=${m._id}&title=${encodeURIComponent(m.title)}`;
 
     return (
-        <div className="max-w-5xl mx-auto px-4 pt-6 pb-10">
-            <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mb-4">
+        <div className="max-w-7xl mx-auto pt-4 pb-10">
+            <Link to="/browse" className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mb-3">
                 <ArrowLeft size={15} /> All notes
             </Link>
 
-            <div className="grid lg:grid-cols-[1fr_280px] gap-8 items-start">
+            <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-4">
                 <div className="min-w-0">
                     <p className="text-sm text-gray-600 dark:text-gray-400 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {m.subject && <span className="font-semibold text-gray-900 dark:text-gray-100">{m.subject}</span>}
-                        <span className="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-white/10 text-xs font-medium">{typeLabel(m.type)}</span>
+                        {m.subject
+                            ? <span className="font-semibold text-gray-900 dark:text-gray-100">{m.subject}</span>
+                            : canEdit && <button onClick={() => setEditing(true)} className="text-indigo-700 dark:text-indigo-300 hover:underline">Add subject</button>}
+                        <span className="tag">{typeLabel(m.type)}</span>
                         <span>{m.program} {m.branch} · Semester {m.semester}</span>
                     </p>
-                    <h1 className="mt-1.5 text-2xl sm:text-3xl font-semibold leading-tight break-words">{m.title}</h1>
+                    <h1 className="mt-1 text-2xl font-semibold leading-tight break-words">{m.title}</h1>
                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         Uploaded by <span className="font-medium text-gray-800 dark:text-gray-200">{m.uploadedBy?.name}</span> · {dayjs(m.createdAt).fromNow()}
                     </p>
-                    {m.description && <p className="mt-4 text-gray-700 dark:text-gray-300 leading-relaxed break-words">{m.description}</p>}
+                    {m.description && <p className="mt-2 text-sm text-gray-700 dark:text-gray-300 leading-relaxed break-words max-w-3xl">{m.description}</p>}
+                </div>
 
-                    <div className="mt-5 flex flex-wrap gap-2">
-                        <button onClick={download} className="btn-primary"><Download size={16} /> Download</button>
-                        <button onClick={toggleUpvote} aria-pressed={!!upvoted} className={`${quiet} ${upvoted ? "!bg-indigo-600 !text-white !border-indigo-600" : ""}`}>
-                            <ThumbsUp size={15} /> {m.upvotes?.length || 0}
-                        </button>
-                        <button onClick={toggleSave} aria-pressed={saved} className={quiet}>
-                            <Bookmark size={15} className={saved ? "fill-current text-indigo-600 dark:text-indigo-400" : ""} /> {saved ? "Saved" : "Save"}
-                        </button>
-                        <button onClick={share} className={quiet}><Share2 size={15} /> Share</button>
-                        {currentUserId && <Link to={askAi} className={quiet}><Sparkles size={15} /> Ask AI</Link>}
-                    </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                    <button onClick={download} className="btn-primary"><Download size={16} /> Download</button>
+                    <button onClick={toggleUpvote} aria-pressed={!!upvoted} className={`${quiet} ${upvoted ? "!bg-indigo-600 !text-white !border-indigo-600" : ""}`} title="Upvote">
+                        <ThumbsUp size={15} /> {m.upvotes?.length || 0}
+                    </button>
+                    <button onClick={toggleSave} aria-pressed={saved} className={quiet}>
+                        <Bookmark size={15} className={saved ? "fill-current text-indigo-600 dark:text-indigo-400" : ""} /> {saved ? "Saved" : "Save"}
+                    </button>
+                    <button onClick={share} className={quiet} title="Share"><Share2 size={15} /></button>
+                    {canEdit && <button onClick={() => setEditing(true)} className={quiet} title="Edit details"><Pencil size={15} /></button>}
+                </div>
+            </header>
 
-                    {/* Viewer */}
-                    <div className="mt-6 rounded-lg border border-gray-300 dark:border-white/10 bg-gray-100 dark:bg-white/5 overflow-hidden relative">
+            {/* Mobile switch between the note and the study tools */}
+            <div className="lg:hidden mb-3 inline-flex rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-0.5 text-sm" role="tablist">
+                {[["note", "Note", BookOpen], ["study", "Study with AI", GraduationCap]].map(([id, label, Icon]) => (
+                    <button key={id} role="tab" aria-selected={pane === id} onClick={() => setPane(id)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded ${pane === id ? "bg-gray-100 dark:bg-white/10 font-medium" : "text-gray-500"}`}>
+                        <Icon size={14} /> {label}
+                    </button>
+                ))}
+            </div>
+
+            <div className="grid lg:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">
+                <div className={pane === "note" ? "" : "hidden lg:block"}>
+                    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 overflow-hidden relative">
                         {!viewerLoaded && <div className="absolute inset-0 skeleton rounded-none" aria-hidden />}
                         {m.fileType === "pdf" ? (
-                            <iframe title={m.title} src={m.fileUrl} onLoad={() => setViewerLoaded(true)} className="relative w-full h-[75vh] bg-white" />
+                            <iframe title={m.title} src={m.fileUrl} onLoad={() => setViewerLoaded(true)} className="relative w-full h-[70vh] lg:h-[calc(100vh-15rem)] min-h-[420px] bg-white" />
                         ) : (
-                            <img src={m.fileUrl} alt={m.title} onLoad={() => setViewerLoaded(true)} className="relative w-full max-h-[80vh] object-contain mx-auto" />
+                            <div className="lg:h-[calc(100vh-15rem)] lg:overflow-auto">
+                                <img src={m.fileUrl} alt={m.title} onLoad={() => setViewerLoaded(true)} className="relative w-full object-contain mx-auto" />
+                            </div>
                         )}
                     </div>
                     <p className="mt-2 text-xs text-gray-500">Preview not loading on your phone? Use Download.</p>
-
-                    <div className="mt-6 flex gap-4 text-sm text-gray-500 dark:text-gray-400">
-                        {!isUploader && role !== "moderator" && (
-                            <button onClick={() => (currentUserId ? setReporting(true) : needLogin())} className="inline-flex items-center gap-1.5 hover:text-red-600"><Flag size={14} /> Report this upload</button>
-                        )}
-                        {role === "moderator" && !isUploader && (
-                            <button onClick={() => setModRemove(true)} className="inline-flex items-center gap-1.5 text-red-600"><Trash2 size={14} /> Remove (moderator)</button>
-                        )}
-                        <button onClick={share} className="inline-flex items-center gap-1.5 hover:text-gray-900 dark:hover:text-white sm:hidden"><Link2 size={14} /> Copy link</button>
-                    </div>
                 </div>
 
-                <aside className="lg:sticky lg:top-20">
+                <div className={`lg:sticky lg:top-20 lg:h-[calc(100vh-15rem)] min-h-[420px] ${pane === "study" ? "" : "hidden lg:block"}`}>
+                    <StudyPanel material={m} loggedIn={!!currentUserId} />
+                </div>
+            </div>
+
+            <div className="mt-8 grid lg:grid-cols-[minmax(0,1fr)_420px] gap-4">
+                <section>
                     <h2 className="text-base font-semibold mb-1">{m.subject ? `More in ${m.subject}` : `More from Semester ${m.semester}`}</h2>
                     {related.length === 0 ? (
                         <p className="text-sm text-gray-500 dark:text-gray-400 py-2">Nothing else here yet.</p>
                     ) : (
-                        <div>{related.map((r) => <MaterialRow key={r._id} material={r} />)}</div>
+                        <div className="grid sm:grid-cols-2 gap-x-6">{related.map((r) => <MaterialRow key={r._id} material={r} />)}</div>
                     )}
-                </aside>
+                </section>
+                <div className="flex gap-4 text-sm text-gray-500 dark:text-gray-400 lg:justify-end lg:items-start lg:pt-1">
+                    {!isUploader && role !== "moderator" && (
+                        <button onClick={() => (currentUserId ? setReporting(true) : needLogin())} className="inline-flex items-center gap-1.5 hover:text-red-600"><Flag size={14} /> Report this upload</button>
+                    )}
+                    {role === "moderator" && !isUploader && (
+                        <button onClick={() => setModRemove(true)} className="inline-flex items-center gap-1.5 text-red-600"><Trash2 size={14} /> Remove (moderator)</button>
+                    )}
+                </div>
             </div>
 
+            {editing && <EditMaterialModal material={m} onClose={() => setEditing(false)} onSaved={(u) => setM((prev) => ({ ...prev, ...u }))} />}
             {reporting && <ReportMaterial materialId={m._id} onClose={() => setReporting(false)} />}
             {modRemove && <ModeratorRemoveModal materialId={m._id} onClose={() => setModRemove(false)} onRemoved={() => { toast.success("Removed"); navigate("/"); }} />}
         </div>

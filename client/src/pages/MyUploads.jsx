@@ -3,6 +3,7 @@ import api from '../config/api.js';
 import { Link } from 'react-router-dom';
 import MaterialCard from '../components/MaterialCard.jsx';
 import MaterialPreviewModal from '../components/MaterialPreviewModal.jsx';
+import EditMaterialModal from '../components/EditMaterialModal.jsx';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -12,6 +13,7 @@ const MyUploads = ({ currentUserId }) => {
     const [loading, setLoading] = useState(false);
     const [materialList, setMaterialList] = useState([]);
     const [previewMaterial, setPreviewMaterial] = useState(null);
+    const [editingMaterial, setEditingMaterial] = useState(null);
     const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
     const [deletingId, setDeletingId] = useState(null);
     const [materialCount, setMaterialCount] = useState()
@@ -159,9 +161,17 @@ const MyUploads = ({ currentUserId }) => {
                             setConfirmingDeleteId={setConfirmingDeleteId}
                             onDelete={onDelete}
                             isDeleting={deletingId === material._id}
+                            onEdit={setEditingMaterial}
                         />
                     </div>
                 ))}
+                {editingMaterial && (
+                    <EditMaterialModal
+                        material={editingMaterial}
+                        onClose={() => setEditingMaterial(null)}
+                        onSaved={(u) => setMaterialList((list) => list.map((x) => (x._id === u._id ? { ...x, ...u } : x)))}
+                    />
+                )}
                 {currentUserId && <MaterialPreviewModal
                     isOpen={!!previewMaterial}
                     onClose={() => setPreviewMaterial(null)}

@@ -16,7 +16,8 @@ import {
     getSubjects, getStats,
     toggleSave,
     getSavedIds,
-    getSaved
+    getSaved,
+    updateMaterial
 } from "../controllers/materialController.js";
 import requireCompletedProfile from "../utils/requireCompletedProfile.js";
 import { checkBannedUser } from "../utils/checkBannedUser.js";
@@ -30,6 +31,7 @@ const upload = multer({
 
 router.post("/materials", verifyToken, requireCompletedProfile, checkBannedUser, upload.single("file"), asyncHandler(uploadMaterial));
 router.delete("/materials/:id", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(deleteMaterial));
+router.patch("/materials/:id", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(updateMaterial));
 router.get("/materials", asyncHandler(getMaterials));
 router.get("/materials/myuploads", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(getMyUploads));
 router.get("/materials/:id", verifyToken, requireCompletedProfile, requireRole("moderator"), asyncHandler(getMaterialById));

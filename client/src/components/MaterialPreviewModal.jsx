@@ -34,8 +34,8 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                         className="bg-white/90 dark:bg-gray-900/90 border dark:border-white/10 backdrop-blur-md rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"
                     >
                         {/* Header */}
-                        <div className="flex justify-between items-center px-4 py-3 border-b dark:border-zinc-700 bg-white/60 dark:bg-white/5 backdrop-blur-sm">
-                            <h2 className="text-lg font-semibold text-gray-800 dark:text-white truncate">{title}</h2>
+                        <div className="flex justify-between items-center px-4 py-3 border-b border-gray-200 dark:border-white/10">
+                            <h2 className="text-lg font-semibold truncate">{title}</h2>
                             <button onClick={onClose} className="text-gray-500 hover:text-red-500 transition">
                                 <X size={20} />
                             </button>
@@ -44,7 +44,7 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                         {/* Content */}
                         <div className="flex-1 overflow-y-auto flex flex-col md:flex-row">
                             {/* Preview Area */}
-                            <div className="relative flex-1 flex items-center justify-center bg-gray-100 dark:bg-zinc-800/60 p-4">
+                            <div className="relative flex-1 flex items-center justify-center bg-gray-100 dark:bg-white/5 p-4">
                                 {isPDF ? (
                                     <iframe
                                         key={previewKey}
@@ -71,7 +71,7 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                             </div>
 
                             {/* Info + Actions */}
-                            <div className="md:w-[40%] w-full p-4 flex flex-col md:justify-between space-y-4 border-t md:border-l md:border-t-0 dark:border-zinc-700">
+                            <div className="md:w-[40%] w-full p-4 flex flex-col md:justify-between space-y-4 border-t md:border-l md:border-t-0 border-gray-200 dark:border-white/10">
                                 <p className="text-sm text-gray-700 dark:text-gray-300 break-words whitespace-pre-wrap leading-relaxed">
                                     {description}
                                 </p>
@@ -88,7 +88,7 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                                             link.click();
                                             document.body.removeChild(link);
                                         }}
-                                        className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-full text-sm transition"
+                                        className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition"
                                     >
                                         <Download size={16} /> Download
                                     </button>
@@ -97,7 +97,7 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                                         <button
                                             onClick={onReport}
                                             disabled={currentUserId == null}
-                                            className={`flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full text-sm transition ${currentUserId == null ? 'opacity-50 cursor-not-allowed' : ''
+                                            className={`flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition ${currentUserId == null ? 'opacity-50 cursor-not-allowed' : ''
                                                 }`}
                                         >
                                             <Flag size={16} /> Report
@@ -106,7 +106,7 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                                     {uploadedBy?._id !== currentUserId && role === "moderator" && (
                                         <button
                                             onClick={() => setModRemoveMaterialId(_id)}
-                                            className={`flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full text-sm transition
+                                            className={`flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition
                                                 }`}
                                         >
                                             <Trash2 size={16} /> Remove

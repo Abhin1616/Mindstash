@@ -1,12 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
 import { FcGoogle } from 'react-icons/fc';
-import classNames from 'classnames';
-import { BsChevronDown } from 'react-icons/bs';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import api from '../config/api';
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supportEmail } from '../constants';
 
 const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
@@ -21,7 +18,6 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
         semester: '',
     });
     const [errors, setErrors] = useState({});
-    const [openDropdown, setOpenDropdown] = useState(null);
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -37,7 +33,6 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
             ...(name === 'program' ? { branch: '', semester: '' } : {}),
             ...(name === 'branch' ? { semester: '' } : {}),
         }));
-        setOpenDropdown(null); // Close dropdown after selection
     };
 
     const validate = () => {
@@ -126,170 +121,104 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId }) => {
         }
     };
 
-    const CustomDropdown = ({ label, field, options, disabled }) => {
-        const localRef = useRef();
+    const err = (k) => errors[k] && <p className="text-red-600 dark:text-red-400 text-sm mt-1.5">{errors[k]}</p>;
 
-        useEffect(() => {
-            const handleOutside = (e) => {
-                // Check if the click is outside the dropdown and not on the dropdown button itself
-                if (localRef.current && !localRef.current.contains(e.target) && openDropdown === field) {
-                    setOpenDropdown(null);
-                }
-            };
-            document.addEventListener('mousedown', handleOutside);
-            return () => document.removeEventListener('mousedown', handleOutside);
-        }, [openDropdown, field]); // Dependency array: Re-run if openDropdown or field changes
-
-        const handleOptionClick = (val, e) => {
-            e.stopPropagation(); // Prevent the click from bubbling up to the document
-            handleChange(field, val);
-        };
-
-        return (
-            <div className="relative" ref={localRef}>
-                <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">{label}</label>
-                <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => setOpenDropdown(openDropdown === field ? null : field)}
-                    className={`w-full p-2 rounded border bg-white dark:bg-zinc-700 dark:border-white/10 dark:text-white text-left focus:outline-none flex justify-between items-center ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                    <span>{formData[field] || `Select ${label}`}</span>
-                    <BsChevronDown className={`transition-transform ${openDropdown === field ? 'rotate-180' : ''}`} />
-                </button>
-                {openDropdown === field && (
-                    <div className="absolute z-50 w-full mt-1 max-h-40 overflow-y-auto bg-white dark:bg-zinc-800 border dark:border-white/10 rounded shadow-lg">
-                        {options.length > 0 ? (
-                            options.map((val, i) => (
-                                <div
-                                    key={i}
-                                    onClick={(e) => handleOptionClick(val, e)} // Use the new handler
-                                    className={`px-3 py-2 text-sm cursor-pointer hover:bg-blue-100 dark:hover:bg-zinc-700 ${formData[field] === val ? 'bg-blue-100 dark:bg-zinc-700 font-semibold' : ''}`}
-                                >
-                                    {val}
-                                </div>
-                            ))
-                        ) : (
-                            <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">No options available</div>
-                        )}
-                    </div>
-                )}
-                {errors[field] && <p className="text-red-500 text-xs mt-1">{errors[field]}</p>}
-            </div>
-        );
-    };
+    const select = (label, field, options, disabled) => (
+        <div>
+            <label htmlFor={`auth-${field}`} className="label">{label}</label>
+            <select id={`auth-${field}`} className="input" disabled={disabled} value={formData[field]} onChange={(e) => handleChange(field, e.target.value)}>
+                <option value="">Select {label.toLowerCase()}</option>
+                {options.map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+            {err(field)}
+        </div>
+    );
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden">
-
-            <motion.div
-                initial={{ opacity: 0, y: 40, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-                className="relative w-full max-w-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-white/10 rounded-lg p-6 space-y-6 z-10"
-            >
-                <div className="flex justify-center mb-2">
-                    {['Login', 'Register'].map((type, idx) => {
-                        const active = (idx === 0) === isLogin;
-                        return (
-                            <button
-                                key={type}
-                                onClick={() => setIsLogin(idx === 0)}
-                                className={classNames(
-                                    'px-4 py-2 text-sm font-medium border transition-all duration-300',
-                                    idx === 0 ? 'rounded-l-lg' : 'rounded-r-lg',
-                                    active
-                                        ? 'bg-blue-600 text-white border-blue-600'
-                                        : 'bg-white dark:bg-transparent text-gray-800 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-zinc-700'
-                                )}
-                            >
-                                {type}
-                            </button>
-                        );
-                    })}
+        <div className="min-h-[calc(100vh-10rem)] flex items-center justify-center py-10">
+            <div className="w-full max-w-sm">
+                <div className="text-center mb-6">
+                    <h1 className="text-2xl font-semibold">{isLogin ? 'Welcome back' : 'Create your account'}</h1>
+                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                        {isLogin ? 'Log in to upload, save notes and use the AI assistant.' : 'It takes a minute. Your program and branch help us show the right notes.'}
+                    </p>
                 </div>
 
-                <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                    {!isLogin && (
-                        <div>
-                            <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Name</label>
-                            <input
-                                type="text"
-                                value={formData.name}
-                                onChange={(e) => handleChange('name', e.target.value)}
-                                className="w-full p-2 rounded border dark:border-white/10 dark:bg-zinc-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                            {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
-                        </div>
-                    )}
-
-                    <div>
-                        <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Email</label>
-                        <input
-                            type="email"
-                            value={formData.email}
-                            onChange={(e) => handleChange('email', e.target.value)}
-                            className="w-full p-2 rounded border dark:border-white/10 dark:bg-zinc-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            placeholder="Enter your email"
-                        />
-                        {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
-                    </div>
-
-                    <div>
-                        <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Password</label>
-                        <div className="relative">
-                            <input
-                                type={showPassword ? "text" : "password"}
-                                value={formData.password}
-                                onChange={(e) => handleChange('password', e.target.value)}
-                                className="w-full p-2 pr-10 border rounded bg-white dark:bg-zinc-700 dark:text-white dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                placeholder="Enter password"
-                            />
-
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute top-1/2 right-2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                            >
-                                {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
-                    </div>
-
-                    {!isLogin && (
-                        <>
-                            <CustomDropdown label="Program" field="program" options={programs.map(p => p.name)} />
-                            <CustomDropdown label="Branch" field="branch" options={branches.map(b => b.name)} disabled={!formData.program} />
-                            <CustomDropdown label="Semester" field="semester" options={semesterOptions} disabled={!formData.branch} />
-                        </>
-                    )}
-
+                <div className="surface p-6 space-y-5">
                     <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded shadow transition transform hover:scale-[1.01] disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {isLogin ? 'Login' : 'Register'}
-                    </button>
-                </form>
-
-                <div className="text-center">
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">or</p>
-                    <button
+                        type="button"
                         onClick={handleGoogleAuth}
                         disabled={googleLoading}
-                        className="w-full flex items-center justify-center gap-2 bg-white hover:bg-gray-100 text-gray-800 dark:bg-zinc-700 dark:hover:bg-zinc-600 dark:text-gray-200 font-medium py-2 rounded transition transform hover:scale-[1.01] disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-secondary w-full !py-2.5"
                     >
-                        {googleLoading ? (
-                            <span className="animate-spin">⏳</span>
-                        ) : (
-                            <FcGoogle size={18} />
-                        )}
+                        {googleLoading ? <Loader2 size={18} className="animate-spin" /> : <FcGoogle size={18} />}
                         Continue with Google
                     </button>
+
+                    <div className="flex items-center gap-3 text-xs text-gray-500">
+                        <span className="h-px flex-1 bg-gray-200 dark:bg-white/10" /> or with email <span className="h-px flex-1 bg-gray-200 dark:bg-white/10" />
+                    </div>
+
+                    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                        {!isLogin && (
+                            <div>
+                                <label htmlFor="auth-name" className="label">Name</label>
+                                <input id="auth-name" type="text" autoComplete="name" value={formData.name} onChange={(e) => handleChange('name', e.target.value)} className="input" />
+                                {err('name')}
+                            </div>
+                        )}
+
+                        <div>
+                            <label htmlFor="auth-email" className="label">Email</label>
+                            <input id="auth-email" type="email" autoComplete="email" value={formData.email} onChange={(e) => handleChange('email', e.target.value)} className="input" placeholder="you@example.com" />
+                            {err('email')}
+                        </div>
+
+                        <div>
+                            <label htmlFor="auth-password" className="label">Password</label>
+                            <div className="relative">
+                                <input
+                                    id="auth-password"
+                                    type={showPassword ? "text" : "password"}
+                                    autoComplete={isLogin ? "current-password" : "new-password"}
+                                    value={formData.password}
+                                    onChange={(e) => handleChange('password', e.target.value)}
+                                    className="input !pr-10"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
+                                >
+                                    {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                                </button>
+                            </div>
+                            {err('password')}
+                        </div>
+
+                        {!isLogin && (
+                            <>
+                                {select('Program', 'program', programs.map((p) => p.name))}
+                                {select('Branch', 'branch', branches.map((b) => b.name), !formData.program)}
+                                {select('Semester', 'semester', semesterOptions, !formData.branch)}
+                            </>
+                        )}
+
+                        <button type="submit" disabled={loading} className="btn-primary w-full !py-2.5">
+                            {loading && <Loader2 size={16} className="animate-spin" />}
+                            {isLogin ? 'Log in' : 'Create account'}
+                        </button>
+                    </form>
                 </div>
-            </motion.div>
+
+                <p className="mt-5 text-center text-sm text-gray-600 dark:text-gray-400">
+                    {isLogin ? "New here?" : "Already have an account?"}{' '}
+                    <button type="button" onClick={() => setIsLogin(!isLogin)} className="font-medium text-indigo-700 dark:text-indigo-300 hover:underline">
+                        {isLogin ? 'Create an account' : 'Log in'}
+                    </button>
+                </p>
+            </div>
         </div>
     );
 };

@@ -14,7 +14,7 @@ const ModDashboard = () => {
                     title: "Reports",
                     description: "Review and moderate reported materials.",
                     icon: (
-                        <ShieldAlert className="w-8 h-8 text-blue-600 group-hover:drop-shadow-glow" />
+                        <ShieldAlert className="w-5 h-5 text-gray-700 dark:text-gray-200" />
                     ),
                     path: "/report-moderation",
                 },
@@ -27,7 +27,7 @@ const ModDashboard = () => {
                     title: "Users",
                     description: "Manage user bans and violations.",
                     icon: (
-                        <Users2 className="w-8 h-8 text-purple-600 group-hover:drop-shadow-glow" />
+                        <Users2 className="w-5 h-5 text-gray-700 dark:text-gray-200" />
                     ),
                     path: "/user-moderation",
                 },
@@ -36,34 +36,34 @@ const ModDashboard = () => {
     ];
 
     return (
-        <div className="min-h-screen px-6 py-12">
-            <div className="max-w-6xl mx-auto">
+        <div className="pt-8">
+            <div className="max-w-4xl mx-auto">
                 <h1 className="text-2xl font-semibold mb-8">
-                    Moderator Dashboard
+                    Moderation
                 </h1>
 
-                <div className="grid gap-12 md:grid-cols-2">
+                <div className="grid gap-10 md:grid-cols-2">
                     {moderationSections.map((section, i) => (
                         <div key={i}>
-                            <h2 className="text-2xl font-semibold text-gray-700 dark:text-gray-200 mb-6">
+                            <h2 className="eyebrow mb-3">
                                 {section.header}
                             </h2>
-                            <div className="grid gap-6">
+                            <div className="grid gap-3">
                                 {section.cards.map((card, idx) => (
                                     <motion.div
                                         key={idx}
                                                                                 onClick={() => navigate(card.path)}
-                                        className={`group cursor-pointer surface p-6 hover:border-indigo-600/50 transition-colors`}
+                                        className={`group cursor-pointer surface p-4 hover:border-gray-300 dark:hover:border-white/20 transition-colors`}
                                     >
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="p-3 bg-gray-100 dark:bg-white/5 rounded-lg">
+                                        <div className="flex items-center gap-3 mb-2">
+                                            <div className="p-2 bg-gray-100 dark:bg-white/10 rounded-md">
                                                 {card.icon}
                                             </div>
-                                            <h3 className="text-xl font-semibold text-gray-800 dark:text-white">
+                                            <h3 className="font-semibold">
                                                 {card.title}
                                             </h3>
                                         </div>
-                                        <p className="text-gray-700 dark:text-gray-300">
+                                        <p className="text-sm text-gray-600 dark:text-gray-400">
                                             {card.description}
                                         </p>
                                     </motion.div>

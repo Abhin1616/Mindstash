@@ -1,5 +1,6 @@
+import EmptyState from '../components/EmptyState';
 import React, { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Flag } from "lucide-react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import api from "../config/api";
@@ -34,34 +35,34 @@ const MyReports = () => {
     };
 
     if (loading) {
-        return <div className="text-center mt-10 text-gray-500 dark:text-gray-300">Loading your reports...</div>;
+        return <div className="max-w-3xl mx-auto pt-8 space-y-3"><div className="skeleton h-8 w-40" />{[0,1,2].map((i) => <div key={i} className="skeleton h-28 w-full" />)}</div>;
     }
 
     if (reports.length === 0) {
-        return <div className="text-center mt-10 text-gray-500 dark:text-gray-300">You haven’t submitted any reports yet.</div>;
+        return <EmptyState icon={Flag} title="No reports yet">When you report a note, you can follow what happened to it here.</EmptyState>;
     }
 
     return (
         <div className="max-w-3xl mx-auto pt-8">
-            <h2 className="text-2xl font-semibold mb-4">My Reports</h2>
-            <div className="space-y-4">
+            <h1 className="text-2xl font-semibold mb-5">My reports</h1>
+            <div className="space-y-3">
                 {reports.map((report) => {
                     const brokenRules = getBrokenRuleDetails(report.brokenRules);
                     return (
                         <div
                             key={report._id}
-                            className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 shadow-sm bg-white dark:bg-zinc-900"
+                            className="surface p-4 sm:p-5"
                         >
                             <div className="flex justify-between items-center mb-2">
-                                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+                                <h3 className="font-semibold">
                                     {report.materialTitle}
                                 </h3>
                                 <span
-                                    className={`text-xs px-2 py-1 rounded-full ${report.status === "pending"
-                                        ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
+                                    className={`text-xs font-medium capitalize px-2 py-0.5 rounded ${report.status === "pending"
+                                        ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
                                         : report.status === "accepted"
-                                            ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                                            : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                                            ? "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300"
+                                            : "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300"
                                         }`}
                                 >
                                     {report.status}
@@ -75,21 +76,21 @@ const MyReports = () => {
                                 </div>
                             )}
 
-                            <div className="text-sm text-gray-600 dark:text-gray-300 mb-2">
+                            <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">
                                 Reported {dayjs(report.createdAt).fromNow()}
                             </div>
 
                             <div className="mb-2">
-                                <p className="text-sm font-medium text-gray-700 dark:text-gray-200">Reason:</p>
-                                <p className="text-sm text-gray-600 dark:text-gray-300">{report.reason}</p>
+                                <p className="eyebrow !normal-case !tracking-normal text-sm">Reason</p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">{report.reason}</p>
                             </div>
 
                             {brokenRules.length > 0 && (
                                 <div className="mt-2">
-                                    <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Violated Rules:</p>
+                                    <p className="eyebrow !normal-case !tracking-normal text-sm mb-1">Rules broken</p>
                                     <ul className="list-disc list-inside space-y-1">
                                         {brokenRules.map((rule) => (
-                                            <li key={rule.id} className="text-sm text-gray-600 dark:text-gray-300">
+                                            <li key={rule.id} className="text-sm text-gray-600 dark:text-gray-400">
                                                 <span className="font-semibold">{rule.title}</span>: {rule.description}
                                             </li>
                                         ))}
@@ -98,8 +99,8 @@ const MyReports = () => {
                             )}
                             {report.moderatorComment && report.moderatorComment.trim() !== "" && (
                                 <div className="mt-3">
-                                    <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Moderator Comment:</p>
-                                    <p className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">{report.moderatorComment}</p>
+                                    <p className="eyebrow !normal-case !tracking-normal text-sm mb-1">Moderator comment</p>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line">{report.moderatorComment}</p>
                                 </div>
                             )}
                         </div>

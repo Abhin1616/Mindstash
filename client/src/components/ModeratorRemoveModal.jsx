@@ -59,19 +59,19 @@ const ModeratorRemoveModal = ({ materialId, onClose, onRemoved }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
         >
-            <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-xl w-full max-w-md p-6 relative">
+            <div className="surface !shadow-xl w-full max-w-md p-6 relative">
                 <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 text-zinc-500 hover:text-red-500"
+                    className="absolute top-4 right-4 p-1 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
                 >
                     <X className="w-5 h-5" />
                 </button>
 
-                <h2 className="text-xl font-semibold mb-4 text-zinc-800 dark:text-zinc-100">
+                <h2 className="text-lg font-semibold mb-4">
                     Remove Material
                 </h2>
 
-                <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                     Select the rules this material violates:
                 </p>
 
@@ -79,7 +79,7 @@ const ModeratorRemoveModal = ({ materialId, onClose, onRemoved }) => {
                     {availableRules.map((rule) => (
                         <label
                             key={rule.id}
-                            className="flex items-start gap-2 bg-zinc-50 dark:bg-zinc-800 p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
+                            className="flex items-start gap-2.5 border border-gray-200 dark:border-white/10 p-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-white/5 cursor-pointer"
                         >
                             <input
                                 type="checkbox"
@@ -88,10 +88,10 @@ const ModeratorRemoveModal = ({ materialId, onClose, onRemoved }) => {
                                 className="mt-1"
                             />
                             <div>
-                                <p className="text-sm font-medium text-zinc-800 dark:text-zinc-100">
+                                <p className="text-sm font-medium text-gray-800 dark:text-gray-100">
                                     {rule.title}
                                 </p>
-                                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                <p className="text-xs text-gray-600 dark:text-gray-400">
                                     {rule.description}
                                 </p>
                             </div>

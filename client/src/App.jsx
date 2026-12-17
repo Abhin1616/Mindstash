@@ -21,6 +21,7 @@ import MaterialPage from './pages/MaterialPage.jsx';
 import Saved from './pages/Saved.jsx';
 import Footer from './components/Footer.jsx';
 import Landing from './pages/Landing.jsx';
+import ScrollToTop from './components/ScrollToTop.jsx';
 
 const App = () => {
   const navigate = useNavigate();
@@ -170,7 +171,8 @@ const App = () => {
 
   return (
     <div className="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen">
-      <Navbar
+      <ScrollToTop />
+            <Navbar
         key={role}
         handleLogout={handleLogout}
         setLoggedIn={setLoggedIn}

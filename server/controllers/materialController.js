@@ -1,3 +1,4 @@
+import Joi from "joi";
 import Material from "../models/Material.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import UserModel from "../models/User.js";
@@ -86,6 +87,34 @@ export const deleteMaterial = async (req, res) => {
     await material.deleteOne();
     res.status(200).json({ message: "Material deleted successfully" });
 };
+const editSchema = Joi.object({
+    title: Joi.string().trim().min(1).max(100),
+    description: Joi.string().trim().max(500).allow(""),
+    subject: Joi.string().trim().max(80).allow(""),
+    type: Joi.string().valid(...MATERIAL_TYPES),
+}).min(1);
+
+// Owner or moderator can fix a note's title, description, subject and type.
+export const updateMaterial = async (req, res) => {
+    const { error, value } = editSchema.validate(req.body || {});
+    if (error) return res.status(400).json({ error: error.details[0].message });
+
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid ID" });
+    const material = await Material.findById(req.params.id);
+    if (!material) return res.status(404).json({ error: "Material not found" });
+    const isOwner = String(material.uploadedBy) === String(req.user.id);
+    if (!isOwner && req.user.role !== "moderator") {
+        return res.status(403).json({ error: "You can only edit your own uploads" });
+    }
+
+    Object.assign(material, value);
+    await material.save();
+    res.json({
+        message: "Updated",
+        material: { _id: material._id, title: material.title, description: material.description, subject: material.subject, type: material.type },
+    });
+};
+
 export const deleteMaterialAsModerator = async (req, res) => {
     const { error } = modDeleteSchema.validate(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });
@@ -339,13 +368,19 @@ export const getSubjects = async (req, res) => {
 
 // Public numbers for the landing page
 export const getStats = async (req, res) => {
-    const [notes, subjects, contributors] = await Promise.all([
+    const [notes, subjects, branches, contributors] = await Promise.all([
         Material.countDocuments({}),
         Material.distinct("subject", { subject: { $nin: ["", null] } }),
+        Material.aggregate([{ $group: { _id: { p: "$program", b: "$branch" } } }, { $count: "n" }]),
         Material.distinct("uploadedBy"),
     ]);
     res.set("Cache-Control", "public, max-age=300");
-    res.json({ notes, subjects: subjects.length, contributors: contributors.length });
+    res.json({
+        notes,
+        subjects: subjects.length,
+        branches: branches[0]?.n || 0,
+        contributors: contributors.length,
+    });
 };
 
 // ---- Saved ("My stash") ----

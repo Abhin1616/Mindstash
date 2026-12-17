@@ -1,51 +1,38 @@
 import React, { useEffect, useState } from "react";
 import api from "../config/api.js";
-import { ShieldAlert } from "lucide-react";
 
 const Rules = () => {
-    const [rules, setRules] = useState([]);
+    const [rules, setRules] = useState(null);
 
     useEffect(() => {
-        const fetchRules = async () => {
-            try {
-                const res = await api.get("/rules", { withCredentials: true });
-                setRules(res.data);
-            } catch (error) {
-                console.error("Failed to fetch rules:", error);
-            }
-        };
-        fetchRules();
+        document.title = "Community guidelines – MindStash";
+        api.get("/rules", { withCredentials: true })
+            .then((res) => setRules(Array.isArray(res.data) ? res.data : []))
+            .catch(() => setRules([]));
     }, []);
 
     return (
-        <div className="max-w-5xl mx-auto py-10">
-            <div className="mb-14 text-center">
-                <div className="inline-flex items-center justify-center gap-3 flex-wrap">
-                    <ShieldAlert className="text-red-500 dark:text-red-400 shrink-0" size={30} />
-                    <h2 className="text-3xl font-semibold tracking-tight">
-                        Community Guidelines
-                    </h2>
-                </div>
-                <p className="mt-3 text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-                    We believe in a respectful and constructive learning environment. These rules help ensure that.
-                </p>
-            </div>
+        <div className="max-w-3xl mx-auto pt-10">
+            <h1 className="text-3xl font-semibold">Community guidelines</h1>
+            <p className="mt-2 text-gray-600 dark:text-gray-400">
+                MindStash only works if people can trust what they find. These rules keep it useful and respectful.
+            </p>
 
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                {rules.map((rule) => (
-                    <div
-                        key={rule.id}
-                        className="group bg-white/90 dark:bg-zinc-900/90 border border-gray-200 dark:border-zinc-800 rounded-lg p-6 shadow-md hover:shadow-xl transition-all duration-300 backdrop-blur-sm"
-                    >
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-200 mb-2">
-                            {rule.title}
-                        </h3>
-                        <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-                            {rule.description}
-                        </p>
-                    </div>
+            <ol className="mt-8 divide-y divide-gray-200 dark:divide-white/10 border-y border-gray-200 dark:border-white/10">
+                {rules === null && [0, 1, 2, 3].map((i) => (
+                    <li key={i} className="py-5"><div className="skeleton h-4 w-1/3 mb-2" /><div className="skeleton h-3 w-3/4" /></li>
                 ))}
-            </div>
+                {rules?.length === 0 && <li className="py-8 text-gray-500">The rules couldn't be loaded right now.</li>}
+                {rules?.map((rule, i) => (
+                    <li key={rule.id ?? i} className="flex gap-4 py-5">
+                        <span className="font-mono text-sm text-gray-400 pt-0.5 w-6 shrink-0">{String(i + 1).padStart(2, "0")}</span>
+                        <div>
+                            <h2 className="font-medium">{rule.title}</h2>
+                            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{rule.description}</p>
+                        </div>
+                    </li>
+                ))}
+            </ol>
         </div>
     );
 };

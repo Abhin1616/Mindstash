@@ -120,8 +120,8 @@ const ModerationUsers = () => {
     };
 
     return (
-        <div className="max-w-5xl mx-auto p-6 text-gray-800 dark:text-gray-100">
-            <h1 className="text-3xl font-bold mb-8">User Moderation</h1>
+        <div className="max-w-4xl mx-auto pt-8">
+            <h1 className="text-2xl font-semibold mb-6">User Moderation</h1>
 
             {/* Search and Filter */}
             <form
@@ -134,11 +134,11 @@ const ModerationUsers = () => {
                         placeholder="Search by email..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full px-4 py-2 border rounded-l-md border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="input !rounded-r-none"
                     />
                     <button
                         type="submit"
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md flex items-center gap-2"
+                        className="btn-primary !rounded-l-none"
                     >
                         <Search className="w-4 h-4" />
                         Search
@@ -182,20 +182,20 @@ const ModerationUsers = () => {
             {users.length === 0 && !loading ? (
                 <p className="text-center text-gray-500 dark:text-gray-400">No users found.</p>
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     {users.map((user) => (
                         <div
                             key={user._id}
-                            className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 border dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 shadow transition hover:shadow-md"
+                            className="surface flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4"
                         >
                             <div>
-                                <p className="font-semibold text-lg">{user.name}</p>
+                                <p className="font-semibold">{user.name}</p>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                     {user.email}
                                 </p>
                                 {user.isBanned && (
                                     <p className="text-sm text-red-600 mt-1">
-                                        🚫 <span className="italic">Banned:</span> {user.banReason}
+                                        <span className="font-medium">Banned:</span> {user.banReason}
                                     </p>
                                 )}
                             </div>
@@ -206,10 +206,7 @@ const ModerationUsers = () => {
                                         : setBanModalUser({ ...user, id: user._id, _id: user._id })
                                 }
                                 disabled={actioningId === user._id}
-                                className={`px-4 py-2 rounded-md text-sm font-medium transition ${user.isBanned
-                                    ? "bg-gray-500 hover:bg-gray-600 text-white"
-                                    : "bg-red-600 hover:bg-red-700 text-white"
-                                    } ${actioningId === user._id ? "opacity-70 cursor-not-allowed" : ""}`}
+                                className={user.isBanned ? "btn-secondary" : "btn bg-red-600 text-white hover:bg-red-700"}
                             >
                                 {actioningId === user._id ? (
                                     <Loader2 className="w-4 h-4 animate-spin" />

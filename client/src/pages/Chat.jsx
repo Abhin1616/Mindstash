@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import toast from "react-hot-toast";
 import api from "../config/api";
+import { studyToMarkdown } from "../utils/studyParse";
 
 const MAX_CHARS = 2000;
 
@@ -22,6 +23,7 @@ const SUGGESTIONS = [
 
 const Chat = () => {
     const [params] = useSearchParams();
+    const [usage, setUsage] = useState(null); // { remaining, limit }
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -57,6 +59,10 @@ const Chat = () => {
         return () => clearTimeout(t);
     }, [pickerQuery, pickerOpen]);
 
+    useEffect(() => {
+        api.get("/ai-usage").then((r) => setUsage(r.data)).catch(() => {});
+    }, []);
+
     const send = async ({ text, mode = "chat" }) => {
         const trimmed = (text ?? input).trim();
         if (loading) return;
@@ -74,10 +80,13 @@ const Chat = () => {
                 history,
                 materialId: material?._id,
             });
-            setMessages((prev) => [...prev, { role: "ai", text: res.data?.reply || "I couldn't come up with an answer." }]);
+            const reply = res.data?.reply ? studyToMarkdown(mode, res.data.reply) : "I couldn't come up with an answer.";
+            setMessages((prev) => [...prev, { role: "ai", text: reply, cached: res.data?.cached }]);
+            if (typeof res.data?.remaining === "number") setUsage((u) => ({ ...(u || {}), remaining: res.data.remaining }));
         } catch (err) {
             const msg = err.response?.data?.error || "Something went wrong while talking to the AI.";
             setMessages((prev) => [...prev, { role: "ai", text: msg, isError: true }]);
+            if (typeof err.response?.data?.remaining === "number") setUsage((u) => ({ ...(u || {}), remaining: err.response.data.remaining }));
         } finally {
             setLoading(false);
         }
@@ -104,12 +113,19 @@ const Chat = () => {
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
-                    
                     <div>
                         <h1 className="text-2xl font-semibold leading-tight">Study assistant</h1>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">Ask anything, or attach a note and let AI work on it</p>
                     </div>
                 </div>
+                {usage && typeof usage.remaining === "number" && (
+                    <span
+                        title="Summaries, quizzes and flashcards that were already generated for a note are free and don't count."
+                        className={`text-xs ${usage.remaining === 0 ? "text-red-600" : "text-gray-500 dark:text-gray-400"}`}
+                    >
+                        {usage.remaining}{usage.limit ? `/${usage.limit}` : ""} AI requests left today
+                    </span>
+                )}
                 {messages.length > 0 && (
                     <button
                         onClick={() => setMessages([])}
@@ -164,6 +180,9 @@ const Chat = () => {
                                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text || "(quick action)"}</ReactMarkdown>
                                 </div>
                             </div>
+                            {msg.role === "ai" && msg.cached && (
+                                <span className="mt-1 ml-1 inline-block text-[11px] text-green-700 dark:text-green-400">Instant: saved earlier, didn't use your quota</span>
+                            )}
                             {msg.role === "ai" && !msg.isError && (
                                 <button
                                     onClick={() => copy(msg.text, idx)}

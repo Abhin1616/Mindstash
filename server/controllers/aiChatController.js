@@ -1,6 +1,8 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import dotenv from "dotenv";
 import Material from "../models/Material.js";
+import AiCache from "../models/AiCache.js";
+import { DAILY_LIMIT, reserveQuota, refundQuota, getRemaining } from "../utils/aiQuota.js";
 
 if (process.env.NODE_ENV !== "production") {
     dotenv.config();
@@ -27,11 +29,27 @@ const MODE_PROMPTS = {
     summary: () =>
         "Summarize this material for exam revision. Give: 1) a 3-line overview, 2) key topics as bullet points, 3) important definitions/formulas, 4) likely exam questions.",
     quiz: () =>
-        "Create 8 multiple-choice questions from this material with 4 options each. Put the answer key with one-line explanations at the end.",
+        'Create 8 multiple-choice questions from this material, each with exactly 4 options. Respond with JSON only, in this shape: {"questions":[{"q":"question text","options":["A","B","C","D"],"answer":0,"explanation":"one line why"}]} where "answer" is the 0-based index of the correct option.',
     flashcards: () =>
-        "Create 12 flashcards from this material as a Markdown table with columns: Question | Answer.",
+        'Create 12 flashcards from this material. Respond with JSON only, in this shape: {"cards":[{"front":"question or term","back":"short answer or definition"}]}.',
     explain: (msg) =>
         `Explain the following simply, like a good teacher, with one example: ${msg}`,
+};
+
+// quiz and flashcards come back as JSON so the client can render them interactively.
+const JSON_MODES = ["quiz", "flashcards"];
+const validStudyJson = (mode, text) => {
+    try {
+        const data = JSON.parse(text);
+        if (mode === "quiz") {
+            return Array.isArray(data.questions) && data.questions.length > 0 &&
+                data.questions.every((q) => q && typeof q.q === "string" && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length);
+        }
+        return Array.isArray(data.cards) && data.cards.length > 0 &&
+            data.cards.every((c) => c && typeof c.front === "string" && typeof c.back === "string");
+    } catch {
+        return false;
+    }
 };
 
 const IMAGE_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
@@ -56,6 +74,16 @@ const loadMaterialPart = async (material) => {
     }
 };
 
+export const getAiUsage = async (req, res) => {
+    try {
+        res.json({ remaining: await getRemaining(req.user.id), limit: DAILY_LIMIT });
+    } catch {
+        res.status(500).json({ error: "Could not load AI usage" });
+    }
+};
+
+const CACHEABLE = ["summary", "quiz", "flashcards"];
+
 export const chatWithGemini = async (req, res) => {
     const { message, history = [], mode = "chat", materialId } = req.body || {};
 
@@ -77,6 +105,7 @@ export const chatWithGemini = async (req, res) => {
         return res.status(400).json({ error: "Invalid history" });
     }
 
+    let reserved = false;
     try {
         const parts = [];
         let material = null;
@@ -86,8 +115,31 @@ export const chatWithGemini = async (req, res) => {
             }
             material = await Material.findById(materialId).select("title fileUrl fileType");
             if (!material) return res.status(404).json({ error: "Material not found" });
-            parts.push(await loadMaterialPart(material));
+
+            // Same material + same action = same answer, so serve it free for everyone.
+            if (CACHEABLE.includes(mode)) {
+                const hit = await AiCache.findOne({ material: material._id, mode, fileUrl: material.fileUrl });
+                if (hit) {
+                    return res.json({
+                        reply: hit.reply,
+                        material: material.title,
+                        cached: true,
+                        remaining: await getRemaining(req.user.id),
+                    });
+                }
+            }
         }
+
+        const remaining = await reserveQuota(req.user.id);
+        if (remaining === null) {
+            return res.status(429).json({
+                error: `You've used all ${DAILY_LIMIT} AI requests for today. The limit resets at midnight UTC (5:30 AM IST).`,
+                remaining: 0,
+            });
+        }
+        reserved = true;
+
+        if (material) parts.push(await loadMaterialPart(material));
         parts.push({ text: MODE_PROMPTS[mode](text) });
 
         const cleanHistory = history
@@ -103,13 +155,28 @@ export const chatWithGemini = async (req, res) => {
         const model = genAI.getGenerativeModel({
             model: MODEL_NAME,
             systemInstruction: SYSTEM_PROMPT,
-            generationConfig: { maxOutputTokens: 2048, temperature: 0.4 },
+            generationConfig: JSON_MODES.includes(mode)
+                ? { maxOutputTokens: 8192, temperature: 0.4, responseMimeType: "application/json" }
+                : { maxOutputTokens: 2048, temperature: 0.4 },
         });
         const chat = model.startChat({ history: cleanHistory });
         const result = await chat.sendMessage(parts);
-        res.json({ reply: result.response.text(), material: material ? material.title : null });
+        const reply = result.response.text();
+        if (JSON_MODES.includes(mode) && !validStudyJson(mode, reply)) {
+            throw new Error("AI returned malformed " + mode);
+        }
+
+        if (material && CACHEABLE.includes(mode)) {
+            await AiCache.updateOne(
+                { material: material._id, mode },
+                { $set: { fileUrl: material.fileUrl, reply, createdAt: new Date() } },
+                { upsert: true }
+            ).catch(() => {});
+        }
+        res.json({ reply, material: material ? material.title : null, cached: false, remaining });
     } catch (err) {
         console.error("Gemini error:", err.message);
+        if (reserved) await refundQuota(req.user.id).catch(() => {});
         const busy = /429|quota|rate/i.test(err.message);
         res.status(busy ? 429 : 502).json({
             error: busy

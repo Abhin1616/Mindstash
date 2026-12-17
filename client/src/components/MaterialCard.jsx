@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Sparkles, Bookmark } from 'lucide-react';
+import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Bookmark, Pencil } from 'lucide-react';
 import { typeLabel } from '../utils/materialMeta';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -22,7 +22,8 @@ const MaterialCard = ({
     setModRemoveMaterialId,
     setBanUser,
     saved = false,
-    onToggleSave
+    onToggleSave,
+    onEdit
 }) => {
     const {
         title,
@@ -118,6 +119,13 @@ const MaterialCard = ({
                     {description}
                 </p>
 
+                {onEdit && !material.subject && (
+                    <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                        No subject yet, so people can't find this by subject.{' '}
+                        <button onClick={() => onEdit(material)} className="font-medium underline">Add one</button>
+                    </p>
+                )}
+
                 {/* Uploader & time */}
                 <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                     {role === "moderator" && !isUploader ? (
@@ -159,15 +167,6 @@ const MaterialCard = ({
                     <button onClick={download} disabled={isDeleting} className={quiet}>
                         <Download size={15} /> Download
                     </button>
-                    {currentUserId && (
-                        <Link
-                            to={`/chat?material=${_id}&title=${encodeURIComponent(title)}`}
-                            className={quiet}
-                            title="Summarize this, or quiz yourself on it"
-                        >
-                            <Sparkles size={15} /> Ask AI
-                        </Link>
-                    )}
                     {!isUploader && role !== 'moderator' && (
                         <button onClick={onReport} disabled={!currentUserId || isDeleting} className={`${quiet} hover:!text-red-600`}>
                             <Flag size={15} /> Report
@@ -176,6 +175,11 @@ const MaterialCard = ({
                     {role === 'moderator' && !isUploader && (
                         <button onClick={() => setModRemoveMaterialId(_id)} disabled={isDeleting} className="btn-danger !px-3 !py-1.5">
                             <Trash2 size={15} /> Remove
+                        </button>
+                    )}
+                    {onEdit && (
+                        <button onClick={() => onEdit(material)} className={quiet}>
+                            <Pencil size={15} /> Edit
                         </button>
                     )}
                     {isUploader && (
