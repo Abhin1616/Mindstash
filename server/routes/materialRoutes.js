@@ -21,6 +21,7 @@ import {
 } from "../controllers/materialController.js";
 import requireCompletedProfile from "../utils/requireCompletedProfile.js";
 import { checkBannedUser } from "../utils/checkBannedUser.js";
+import { uploadLimiter } from "../utils/rateLimiters.js";
 import MAX_MATERIAL_FILE_SIZE from "../config/materialFileSize.js";
 
 const router = express.Router();
@@ -29,7 +30,7 @@ const upload = multer({
     limits: { fileSize: MAX_MATERIAL_FILE_SIZE },
 });
 
-router.post("/materials", verifyToken, requireCompletedProfile, checkBannedUser, upload.single("file"), asyncHandler(uploadMaterial));
+router.post("/materials", verifyToken, requireCompletedProfile, checkBannedUser, uploadLimiter, upload.single("file"), asyncHandler(uploadMaterial));
 router.delete("/materials/:id", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(deleteMaterial));
 router.patch("/materials/:id", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(updateMaterial));
 router.get("/materials", optionalAuth, asyncHandler(getMaterials));

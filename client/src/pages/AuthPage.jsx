@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { FcGoogle } from 'react-icons/fc';
 import toast from '../utils/toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../config/api';
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supportEmail } from '../constants';
 
 const AuthPage = ({ programs, setLoggedIn, setCurrentUserId, loggedIn, handleLogout }) => {
     const navigate = useNavigate();
+    const notice = useLocation().state?.notice;
     const [isLogin, setIsLogin] = useState(true);
     const [formData, setFormData] = useState({
         name: '',
@@ -107,6 +108,14 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId, loggedIn, handleLog
 
     };
 
+    // Pressing Back from Google's page restores this page from the browser cache with the
+    // button still spinning. Reset it whenever the page is shown again.
+    useEffect(() => {
+        const onShow = (e) => { if (e.persisted) setGoogleLoading(false); };
+        window.addEventListener('pageshow', onShow);
+        return () => window.removeEventListener('pageshow', onShow);
+    }, []);
+
     const handleGoogleAuth = async () => {
         setGoogleLoading(true);
         try {
@@ -153,6 +162,11 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId, loggedIn, handleLog
                     <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                         {isLogin ? 'Log in to upload, save notes and use the AI assistant.' : 'It takes a minute. Your program and branch help us show the right notes.'}
                     </p>
+                    {notice && (
+                        <p role="status" className="mt-3 inline-block rounded-md border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300">
+                            {notice}
+                        </p>
+                    )}
                 </div>
 
                 <div className="surface p-6 space-y-5">

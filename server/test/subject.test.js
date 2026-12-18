@@ -48,3 +48,10 @@ test("Material keeps subjectKey in sync with subject", async () => {
     await doc.validate();
     assert.equal(doc.subjectKey, "");
 });
+
+import maskEmail from "../utils/maskEmail.js";
+test("maskEmail keeps two letters and the domain", () => {
+    assert.equal(maskEmail("sanu@gmail.com"), "sa***@gmail.com");
+    assert.equal(maskEmail("a@b.com"), "a***@b.com");
+    assert.equal(maskEmail(undefined), undefined);
+});

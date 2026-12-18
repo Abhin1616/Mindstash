@@ -13,6 +13,7 @@ import { storage } from "./cloudinary/index.js";
 import PROGRAMS from "./config/programs.js";
 import { globalLimiter } from "./utils/rateLimiters.js";
 import backfillSubjectKeys from "./utils/backfillSubjects.js";
+import MAX_MATERIAL_FILE_SIZE from "./config/materialFileSize.js";
 
 
 // Load env variables
@@ -38,7 +39,11 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
-const allowedOrigins = [process.env.CLIENT_ORIGIN, 'http://localhost:5173'].filter(Boolean);
+// localhost is only allowed outside production
+const allowedOrigins = [
+    process.env.CLIENT_ORIGIN,
+    process.env.NODE_ENV !== "production" ? "http://localhost:5173" : null,
+].filter(Boolean);
 
 app.use(cors({
     origin: allowedOrigins,
@@ -52,7 +57,7 @@ app.use(passport.initialize());
 // Multer config (shared globally)
 const upload = multer({
     storage,
-    limits: { fileSize: 10 * 1024 * 1024 },
+    limits: { fileSize: MAX_MATERIAL_FILE_SIZE },
 });
 app.use((req, res, next) => {
     req.upload = upload;
@@ -66,11 +71,20 @@ app.get("/programs", (req, res) => {
     res.status(200).json(PROGRAMS);
 })
 
-app.get("/health", (req, res) => res.json({ status: "ok" }));
+// Reports the database state too, so an uptime monitor notices a lost connection.
+app.get("/health", (req, res) => {
+    const dbUp = mongoose.connection.readyState === 1;
+    res.status(dbUp ? 200 : 503).json({ status: dbUp ? "ok" : "degraded", db: dbUp ? "connected" : "disconnected" });
+});
 
 app.use(globalLimiter);
 app.use(completeProfileRoutes);
 app.use(routes);
+
+// Unknown routes
+app.use((req, res) => {
+    res.status(404).json({ error: "Not found" });
+});
 
 // Error Handler
 app.use((err, req, res, next) => {

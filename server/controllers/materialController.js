@@ -12,6 +12,7 @@ import Notification from "../models/Notification.js";
 import RULES from "../config/rules.js";
 import modDeleteSchema from "../joiSchemas/modDeleteSchema.js";
 import mongoose from "mongoose";
+import maskEmail from "../utils/maskEmail.js";
 import { MIN_SUBJECT_UPLOADS, cleanSubject, subjectKey, prettifySubject } from "../utils/subject.js";
 
 export const MATERIAL_TYPES = ["notes", "pyq", "syllabus", "assignment", "other"];
@@ -278,7 +279,7 @@ export const getMaterials = async (req, res) => {
         ]);
 
         return res.status(200).json({
-            materials,
+            materials: isMod ? materials.map(maskUploader) : materials,
             totalCount,
             page: pageNum,
             totalPages: Math.ceil(totalCount / limitNum)
@@ -313,7 +314,8 @@ export const getMaterials = async (req, res) => {
         ]).then(r => r[0]?.total || 0)
     ]);
 
-    const materials = materialsRaw.filter(m => m.uploadedBy);
+    const visible = materialsRaw.filter(m => m.uploadedBy);
+    const materials = isMod ? visible.map(maskUploader) : visible;
 
     return res.status(200).json({
         materials,
@@ -345,18 +347,37 @@ export const getMyUploads = async (req, res) => {
 
 };
 
+// Two atomic updates at most, instead of load -> edit -> save. First try to remove this
+// user's vote; if they had not voted, add it. No race between two quick clicks either.
+// Moderators see a masked email on browse cards (full emails stay on the Users page).
+const maskUploader = (m) => (m.uploadedBy?.email
+    ? { ...m, uploadedBy: { ...m.uploadedBy, email: maskEmail(m.uploadedBy.email) } }
+    : m);
+
 export const toggleUpvote = async (req, res) => {
-    const material = await Material.findById(req.params.id);
-    if (!material) return res.status(404).json({ error: "Material not found" });
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: "Material not found" });
     const userId = req.user.id;
-    const alreadyUpvoted = material.upvotes.includes(userId);
-    material.upvotes = alreadyUpvoted
-        ? material.upvotes.filter(uid => uid.toString() !== userId)
-        : [...material.upvotes, userId];
-    await material.save();
+
+    let doc = await Material.findOneAndUpdate(
+        { _id: id, upvotes: userId },
+        { $pull: { upvotes: userId } },
+        { new: true, projection: { upvotes: 1 }, timestamps: false }
+    );
+    let upvoted = false;
+    if (!doc) {
+        doc = await Material.findOneAndUpdate(
+            { _id: id },
+            { $addToSet: { upvotes: userId } },
+            { new: true, projection: { upvotes: 1 }, timestamps: false }
+        );
+        upvoted = true;
+    }
+    if (!doc) return res.status(404).json({ error: "Material not found" });
+
     res.status(200).json({
-        message: alreadyUpvoted ? "Upvote removed" : "Upvoted successfully",
-        totalUpvotes: material.upvotes.length
+        message: upvoted ? "Upvoted successfully" : "Upvote removed",
+        totalUpvotes: doc.upvotes.length
     });
 };
 

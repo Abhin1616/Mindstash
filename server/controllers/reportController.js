@@ -1,3 +1,4 @@
+import maskEmail from "../utils/maskEmail.js";
 import Report from "../models/Report.js";
 import Material from "../models/Material.js";
 import Notification from "../models/Notification.js";
@@ -123,7 +124,7 @@ export const getModerationReports = async (req, res) => {
         reportedBy: report.reportedBy && {
             _id: report.reportedBy._id,
             name: report.reportedBy.name,
-            email: report.reportedBy.email
+            email: maskEmail(report.reportedBy.email)
         },
         reviewedBy: report.reviewedBy && {
             _id: report.reviewedBy._id,
@@ -136,7 +137,7 @@ export const getModerationReports = async (req, res) => {
         uploadedBy: report.material?.uploadedBy && {
             _id: report.material.uploadedBy._id,
             name: report.material.uploadedBy.name,
-            email: report.material.uploadedBy.email
+            email: maskEmail(report.material.uploadedBy.email)
         }
     }));
 

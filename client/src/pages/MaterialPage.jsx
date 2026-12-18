@@ -54,7 +54,7 @@ export default function MaterialPage({ currentUserId, role }) {
             .catch(() => { });
     }, [currentUserId, id]);
 
-    const needLogin = () => { toast.error("Please log in to continue"); navigate("/auth"); };
+    const needLogin = () => navigate("/auth", { state: { notice: "Log in to continue." } });
 
     const toggleSave = async () => {
         if (!currentUserId) return needLogin();
@@ -67,13 +67,17 @@ export default function MaterialPage({ currentUserId, role }) {
 
     const toggleUpvote = async () => {
         if (!currentUserId) return needLogin();
+        const flip = (prev) => ({
+            ...prev,
+            upvotes: prev.upvotes.includes(currentUserId) ? prev.upvotes.filter((u) => u !== currentUserId) : [...prev.upvotes, currentUserId],
+        });
+        setM(flip); // optimistic; reverted below if the request fails
         try {
             await api.post(`/materials/${id}/upvote`, {}, { withCredentials: true });
-            setM((prev) => ({
-                ...prev,
-                upvotes: prev.upvotes.includes(currentUserId) ? prev.upvotes.filter((u) => u !== currentUserId) : [...prev.upvotes, currentUserId],
-            }));
-        } catch { toast.error("Could not upvote"); }
+        } catch {
+            setM(flip);
+            toast.error("Couldn't update your upvote. Try again.");
+        }
     };
 
     const share = async () => {

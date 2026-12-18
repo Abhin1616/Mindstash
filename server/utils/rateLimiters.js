@@ -18,6 +18,16 @@ export const authLimiter = rateLimit({
     message: { error: "Too many attempts. Try again in a few minutes." },
 });
 
+// Uploads hit Cloudinary storage, so cap how many one person can post per hour.
+export const uploadLimiter = rateLimit({
+    ...base,
+    windowMs: 60 * 60 * 1000,
+    limit: 30,
+    keyGenerator: (req) => req.user?.id || req.ip,
+    validate: { keyGeneratorIpFallback: false },
+    message: { error: "You've uploaded a lot in the last hour. Please try again later." },
+});
+
 // AI calls cost real money, so limit per logged-in user (falls back to IP).
 export const aiLimiter = rateLimit({
     ...base,

@@ -69,6 +69,11 @@ const materialSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
+// Browse filters (program/branch/semester + newest first), uploader pages and type filter.
+materialSchema.index({ program: 1, branch: 1, semester: 1, createdAt: -1 });
+materialSchema.index({ uploadedBy: 1, createdAt: -1 });
+materialSchema.index({ type: 1, createdAt: -1 });
+
 materialSchema.pre("validate", function () {
     this.subjectKey = this.subject ? subjectKey(this.subject) : "";
 });

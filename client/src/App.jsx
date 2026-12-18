@@ -89,7 +89,7 @@ const App = () => {
         toast.error("Your account has been suspended. You have been signed out.");
 
         try {
-          await api.get("/logout", { withCredentials: true });
+          await api.post("/logout", {}, { withCredentials: true });
           document.cookie = "acc_token=; Max-Age=0; path=/;";
 
         } catch (err) {
@@ -127,7 +127,7 @@ const App = () => {
 
   const handleLogout = async () => {
     try {
-      await api.get('/logout', { withCredentials: true });
+      await api.post('/logout', {}, { withCredentials: true });
       clearAiStorage(); // a shared computer should not keep the last student's conversation
       setRole(null);
       setLoggedIn(false);

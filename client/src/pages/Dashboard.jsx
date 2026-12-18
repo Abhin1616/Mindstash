@@ -32,28 +32,25 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     const navigate = useNavigate();
     const [retryTick, setRetryTick] = useState(0);
 
+    // Optimistic: flip the vote on screen straight away, flip it back if the request fails.
     const handleUpvote = async (materialId) => {
+        const flip = (list) => list.map(material =>
+            material._id === materialId
+                ? {
+                    ...material,
+                    upvotes: material.upvotes.includes(currentUserId)
+                        ? material.upvotes.filter(id => id !== currentUserId)
+                        : [...material.upvotes, currentUserId],
+                }
+                : material
+        );
+        setMaterialList(flip);
         try {
-            const res = await api.post(
-                `/materials/${materialId}/upvote`,
-                {},
-                { withCredentials: true }
-            );
-
-            setMaterialList(prev =>
-                prev.map(material =>
-                    material._id === materialId
-                        ? {
-                            ...material,
-                            upvotes: material.upvotes.includes(currentUserId)
-                                ? material.upvotes.filter(id => id !== currentUserId)
-                                : [...material.upvotes, currentUserId],
-                        }
-                        : material
-                )
-            );
+            await api.post(`/materials/${materialId}/upvote`, {}, { withCredentials: true });
         } catch (err) {
             console.error('Upvote error:', err);
+            setMaterialList(flip);
+            toast.error("Couldn't update your upvote. Try again.");
         }
     };
 
@@ -66,8 +63,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
 
     const handleToggleSave = async (id) => {
         if (!currentUserId) {
-            toast.error('Please log in to save notes');
-            navigate('/auth');
+            navigate('/auth', { state: { notice: 'Log in to save notes to your account.' } });
             return;
         }
         try {

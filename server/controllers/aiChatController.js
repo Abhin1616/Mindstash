@@ -8,6 +8,7 @@ if (process.env.NODE_ENV !== "production") {
     dotenv.config();
 }
 
+const AI_TIMEOUT_MS = 60 * 1000;
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 // Override with GEMINI_MODEL in .env if Google retires this one.
 const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-2.5-flash";
@@ -160,7 +161,12 @@ export const chatWithGemini = async (req, res) => {
                 : { maxOutputTokens: 2048, temperature: 0.4 },
         });
         const chat = model.startChat({ history: cleanHistory });
-        const result = await chat.sendMessage(parts);
+        // Do not let a hung Gemini call hold the request (and the user's quota) open forever.
+        let timer;
+        const timeout = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Gemini request timed out")), AI_TIMEOUT_MS);
+        });
+        const result = await Promise.race([chat.sendMessage(parts), timeout]).finally(() => clearTimeout(timer));
         const reply = result.response.text();
         if (JSON_MODES.includes(mode) && !validStudyJson(mode, reply)) {
             throw new Error("AI returned malformed " + mode);

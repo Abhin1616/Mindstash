@@ -72,28 +72,25 @@ const MyUploads = ({ currentUserId }) => {
         return () => observer.disconnect();
     }, [loading, hasMore, materialList]);
 
+    // Optimistic: flip the vote on screen straight away, flip it back if the request fails.
     const handleUpvote = async (materialId) => {
+        const flip = (list) => list.map((material) =>
+            material._id === materialId
+                ? {
+                    ...material,
+                    upvotes: material.upvotes.includes(currentUserId)
+                        ? material.upvotes.filter((id) => id !== currentUserId)
+                        : [...material.upvotes, currentUserId],
+                }
+                : material
+        );
+        setMaterialList(flip);
         try {
-            await api.post(
-                `/materials/${materialId}/upvote`,
-                {},
-                { withCredentials: true }
-            );
-
-            setMaterialList((prev) =>
-                prev.map((material) =>
-                    material._id === materialId
-                        ? {
-                            ...material,
-                            upvotes: material.upvotes.includes(currentUserId)
-                                ? material.upvotes.filter((id) => id !== currentUserId)
-                                : [...material.upvotes, currentUserId],
-                        }
-                        : material
-                )
-            );
+            await api.post(`/materials/${materialId}/upvote`, {}, { withCredentials: true });
         } catch (err) {
             console.error('Upvote error:', err);
+            setMaterialList(flip);
+            toast.error("Couldn't update your upvote. Try again.");
         }
     };
 
@@ -184,16 +181,16 @@ const MyUploads = ({ currentUserId }) => {
 
             {/* Status section stays outside the grid */}
             {loading && page === 1 && (
-                <p className="text-center text-gray-500">Loading your uploads...</p>
+                <p className="text-center text-gray-500">Loading your uploads…</p>
             )}
             {!loading && materialList.length === 0 && (
                 <p className="text-center text-gray-400">You haven’t uploaded anything yet.</p>
             )}
             {loading && page > 1 && (
-                <p className="text-center text-gray-500">Loading more...</p>
+                <p className="text-center text-gray-500">Loading more uploads…</p>
             )}
             {!hasMore && !loading && materialList.length > 0 && (
-                <p className="text-center text-gray-400">All uploads loaded ✅</p>
+                <p className="text-center text-gray-400">You’ve reached the end of the list.</p>
             )}
         </div>
     );

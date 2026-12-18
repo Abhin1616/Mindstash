@@ -182,7 +182,7 @@ const MaterialCard = ({
                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/90 dark:bg-gray-950/90 backdrop-blur-sm rounded-lg">
                     <div className="surface p-4 w-72 shadow-lg">
                         <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                            Delete this material? This can't be undone.
+                            Delete this note? This can't be undone.
                         </p>
                         <div className="flex justify-end gap-2">
                             <button type="button" onClick={() => setConfirmingDeleteId(null)} className="btn-secondary !py-1.5">Cancel</button>
