@@ -2,14 +2,12 @@ import React, { useState } from "react";
 import { X } from "lucide-react";
 import { motion } from "framer-motion";
 import api from "../config/api";
-import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import toast from '../utils/toast';
 
 const BanUserModal = ({ user, onClose }) => {
     const [reason, setReason] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const navigate = useNavigate();
     const handleBan = async (e) => {
         e.preventDefault();
         if (!reason.trim()) return setError("Reason is required");
@@ -19,18 +17,17 @@ const BanUserModal = ({ user, onClose }) => {
 
         setLoading(true);
         try {
-            const res = await api.post(
+            await api.post(
                 `/ban-user/${user.id}`,
                 { reason: reason.trim() },
                 { withCredentials: true }
             );
 
-            toast.success("User banned successfully");
-            onClose({ success: true, reason: reason.trim(), id: user._id });
-            navigate('/user-moderation', { replace: true })
+            toast.success("User banned");
+            onClose({ success: true, reason: reason.trim(), id: user.id || user._id });
         } catch (err) {
             console.error(err);
-            toast.error(err.response?.data?.error || "Failed to ban user");
+            toast.error(err.response?.data?.error || "Could not ban this user. Please try again.");
         } finally {
             setLoading(false);
         }

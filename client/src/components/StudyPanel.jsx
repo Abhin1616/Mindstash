@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FileText, ListChecks, Layers, MessageSquare, Loader2, RotateCcw, ChevronLeft, ChevronRight, Send, Shuffle, Check, X } from "lucide-react";
-import api from "../config/api";
-import { parseStudy } from "../utils/studyParse";
+import { EMPTY, getDraft, noteThread, setDraft, useAi } from "../context/AiContext";
+import QuotaBadge from "./QuotaBadge";
+
+const tabMemory = new Map();
 
 const TABS = [
     { id: "summary", label: "Summary", icon: FileText, cta: "Summarize this note", hint: "Overview, key topics, definitions and likely exam questions." },
@@ -12,8 +14,6 @@ const TABS = [
     { id: "flashcards", label: "Cards", icon: Layers, cta: "Make flashcards", hint: "12 flip cards for quick revision." },
     { id: "ask", label: "Ask", icon: MessageSquare },
 ];
-
-const errText = (err) => err.response?.data?.error || "Something went wrong. Try again.";
 
 function Quiz({ questions, onReset }) {
     const [i, setI] = useState(0);
@@ -121,27 +121,22 @@ function Flashcards({ cards: initial }) {
     );
 }
 
-function Ask({ materialId }) {
-    const [msgs, setMsgs] = useState([]);
-    const [input, setInput] = useState("");
-    const [busy, setBusy] = useState(false);
+function Ask({ material }) {
+    const { threads, send, reset } = useAi();
+    const key = noteThread(material._id);
+    const { messages, loading: busy } = threads[key] || EMPTY;
+    const [input, setInput] = useState(() => getDraft(key));
     const box = useRef(null);
 
-    useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [msgs, busy]);
+    useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [messages.length, busy]);
+    useEffect(() => { setDraft(key, input); }, [key, input]);
 
-    const send = async (e) => {
+    const submit = (e) => {
         e.preventDefault();
         const text = input.trim();
         if (!text || busy) return;
-        const history = msgs.map((m) => ({ role: m.role, text: m.text }));
-        setMsgs((p) => [...p, { role: "user", text }]);
-        setInput(""); setBusy(true);
-        try {
-            const res = await api.post("/ask-ai", { message: text, mode: "chat", history, materialId });
-            setMsgs((p) => [...p, { role: "ai", text: res.data?.reply || "No answer." }]);
-        } catch (err) {
-            setMsgs((p) => [...p, { role: "ai", text: errText(err), error: true }]);
-        } finally { setBusy(false); }
+        send(key, { text, mode: "chat", materialId: material._id, materialTitle: material.title });
+        setInput("");
     };
 
     const suggestions = ["Explain the hardest part simply", "What are the 5 most important points?", "Give me a 10-minute revision plan"];
@@ -149,19 +144,19 @@ function Ask({ materialId }) {
     return (
         <div className="flex flex-col h-full min-h-[320px]">
             <div ref={box} className="flex-1 overflow-y-auto space-y-3 pr-1">
-                {msgs.length === 0 && (
+                {messages.length === 0 && (
                     <div className="pt-2">
                         <p className="text-sm text-gray-600 dark:text-gray-400">Ask anything about this note. Answers are based on the file.</p>
                         <div className="mt-3 flex flex-col gap-2 items-start">
-                            {suggestions.map((s) => (
-                                <button key={s} onClick={() => setInput(s)} className="tag !px-2.5 !py-1.5 !text-sm hover:bg-gray-200 dark:hover:bg-white/20 text-left">{s}</button>
+                            {suggestions.map((t) => (
+                                <button type="button" key={t} onClick={() => setInput(t)} className="tag !px-2.5 !py-1.5 !text-sm hover:bg-gray-200 dark:hover:bg-white/20 text-left">{t}</button>
                             ))}
                         </div>
                     </div>
                 )}
-                {msgs.map((m, i) => (
-                    <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
-                        <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-indigo-600 text-white" : m.error ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : "bg-gray-100 dark:bg-white/5"}`}>
+                {messages.map((m, i) => (
+                    <div key={m.id || i} className={m.role === "user" ? "flex justify-end" : ""}>
+                        <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-indigo-600 text-white" : m.isError ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : "bg-gray-100 dark:bg-white/5"}`}>
                             {m.role === "user" ? m.text : (
                                 <div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-headings:my-2 prose-table:text-xs">
                                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.text}</ReactMarkdown>
@@ -170,47 +165,34 @@ function Ask({ materialId }) {
                         </div>
                     </div>
                 ))}
-                {busy && <div className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={14} className="animate-spin" /> Reading the note…</div>}
+                {busy && <div className="flex items-center gap-2 text-sm text-gray-500" role="status"><Loader2 size={14} className="animate-spin" /> Reading the note…</div>}
             </div>
-            <form onSubmit={send} className="mt-3 flex gap-2">
-                <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} placeholder="Ask about this note…" className="input" />
-                <button className="btn-primary !px-3" disabled={busy || !input.trim()} aria-label="Send"><Send size={16} /></button>
+            {messages.length > 0 && !busy && (
+                <button type="button" onClick={() => reset(key)} className="self-start mt-2 text-xs text-gray-500 hover:text-gray-900 dark:hover:text-white underline underline-offset-4">Start a new conversation</button>
+            )}
+            <form onSubmit={submit} className="mt-2 flex gap-2">
+                <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} aria-label="Ask about this note" placeholder="Ask about this note…" className="input" />
+                <button type="submit" className="btn-primary !px-3" disabled={busy || !input.trim()} aria-label="Send"><Send size={16} /></button>
             </form>
         </div>
     );
 }
 
 export default function StudyPanel({ material, loggedIn }) {
-    const [tab, setTab] = useState("summary");
-    const [data, setData] = useState({});      // { summary: text, quiz: [...], flashcards: [...] }
-    const [loading, setLoading] = useState(null);
-    const [error, setError] = useState("");
-    const [usage, setUsage] = useState(null);
-    const [cached, setCached] = useState({});
+    const { study, usage, generateStudy, clearStudy, dismissStudyError } = useAi();
+    // Which tab is open is kept per note for the session, so coming back lands where you left.
+    const [tab, setTab] = useState(() => tabMemory.get(material._id) || "summary");
+    useEffect(() => { setTab(tabMemory.get(material._id) || "summary"); }, [material._id]);
+    useEffect(() => { tabMemory.set(material._id, tab); }, [material._id, tab]);
 
-    useEffect(() => { setData({}); setError(""); setTab("summary"); }, [material._id]);
-    useEffect(() => {
-        if (!loggedIn) return;
-        api.get("/ai-usage").then((r) => setUsage(r.data)).catch(() => { });
-    }, [loggedIn]);
+    const s = study[material._id] || {};
+    const data = s;
+    const cached = s.cached || {};
+    const error = s.error || "";
+    const loading = Object.keys(s.loading || {}).find((k) => s.loading[k]) || null;
+    const generate = (mode) => generateStudy(material._id, mode);
+    const clear = (mode) => clearStudy(material._id, mode);
 
-    const generate = async (mode) => {
-        setLoading(mode); setError("");
-        try {
-            const res = await api.post("/ask-ai", { mode, materialId: material._id, history: [] });
-            const reply = res.data?.reply || "";
-            const value = mode === "summary" ? reply : parseStudy(mode, reply);
-            if (!value) throw { response: { data: { error: "The AI gave an unusable answer. Try again." } } };
-            setData((d) => ({ ...d, [mode]: value }));
-            setCached((c) => ({ ...c, [mode]: !!res.data?.cached }));
-            if (typeof res.data?.remaining === "number") setUsage((u) => ({ ...(u || {}), remaining: res.data.remaining }));
-        } catch (err) {
-            setError(errText(err));
-            if (typeof err.response?.data?.remaining === "number") setUsage((u) => ({ ...(u || {}), remaining: err.response.data.remaining }));
-        } finally { setLoading(null); }
-    };
-
-    const clear = (mode) => setData((d) => { const n = { ...d }; delete n[mode]; return n; });
     const active = TABS.find((t) => t.id === tab);
 
     if (!loggedIn) {
@@ -230,7 +212,7 @@ export default function StudyPanel({ material, loggedIn }) {
                 {TABS.map(({ id, label, icon: Icon }) => (
                     <button
                         key={id}
-                        onClick={() => { setTab(id); setError(""); }}
+                        onClick={() => { setTab(id); dismissStudyError(material._id); }}
                         className={`flex items-center gap-1.5 px-3 py-3 text-sm font-medium border-b-2 -mb-px transition ${tab === id ? "border-indigo-600 text-gray-900 dark:text-white" : "border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-white"}`}
                     >
                         <Icon size={15} /> {label}
@@ -241,11 +223,11 @@ export default function StudyPanel({ material, loggedIn }) {
             <div className="flex-1 overflow-y-auto p-4">
                 {error && <p role="alert" className="mb-3 text-sm rounded-md bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300 px-3 py-2">{error}</p>}
 
-                {tab === "ask" ? <Ask materialId={material._id} /> : loading === tab ? (
+                {tab === "ask" ? <Ask material={material} /> : s.loading?.[tab] ? (
                     <div className="py-16 text-center text-sm text-gray-500">
                         <Loader2 size={22} className="animate-spin mx-auto mb-3" />
-                        Reading the note and writing your {active.label.toLowerCase()}…
-                        <p className="mt-1 text-xs">This can take 10–20 seconds.</p>
+                        Reading the note and preparing your {active.label.toLowerCase()}…
+                        <p className="mt-1 text-xs">This usually takes 10 to 20 seconds. You can switch pages; it will be here when you return.</p>
                     </div>
                 ) : data[tab] ? (
                     tab === "summary" ? (
@@ -253,7 +235,7 @@ export default function StudyPanel({ material, loggedIn }) {
                             <div className="prose prose-sm dark:prose-invert max-w-none prose-headings:mt-4 prose-headings:mb-2 prose-p:my-2">
                                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.summary}</ReactMarkdown>
                             </div>
-                            {cached.summary && <p className="mt-3 text-xs text-green-700 dark:text-green-400">Instant: another student already generated this, so it didn't use your daily limit.</p>}
+                            {cached.summary && <p className="mt-3 text-xs text-indigo-700 dark:text-indigo-300">Loaded from cache. Another student already generated this, so it didn't use your daily limit.</p>}
                         </div>
                     ) : tab === "quiz" ? (
                         <Quiz questions={data.quiz} onReset={() => clear("quiz")} />
@@ -263,16 +245,14 @@ export default function StudyPanel({ material, loggedIn }) {
                 ) : (
                     <div className="py-14 text-center">
                         <p className="text-sm text-gray-600 dark:text-gray-400 max-w-xs mx-auto">{active.hint}</p>
-                        <button onClick={() => generate(tab)} disabled={usage?.remaining === 0} className="btn-primary mt-4">{active.cta}</button>
-                        <p className="mt-3 text-xs text-gray-500">Instant and free if someone already generated it.</p>
+                        <button type="button" onClick={() => generate(tab)} disabled={usage?.remaining === 0} className="btn-primary mt-4">{active.cta}</button>
+                        <p className="mt-3 text-xs text-gray-500">{usage?.remaining === 0 ? "You've used today's AI requests. Anything already generated for this note is still free tomorrow." : "Free if another student has already generated it."}</p>
                     </div>
                 )}
             </div>
             <div className="px-4 py-2 text-[11px] text-gray-500 border-t border-gray-200 dark:border-white/10 flex items-center justify-between gap-3">
                 <span>AI can make mistakes. Check facts against your syllabus.</span>
-                {usage && typeof usage.remaining === "number" && (
-                    <span title="Results someone already generated for this note are free." className={`shrink-0 tabular-nums ${usage.remaining === 0 ? "text-red-600" : ""}`}>{usage.remaining} AI requests left today</span>
-                )}
+                <QuotaBadge className="shrink-0 !text-[11px]" />
             </div>
         </div>
     );

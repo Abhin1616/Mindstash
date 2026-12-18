@@ -5,7 +5,7 @@ import MaterialCard from '../components/MaterialCard.jsx';
 import MaterialPreviewModal from '../components/MaterialPreviewModal.jsx';
 import EditMaterialModal from '../components/EditMaterialModal.jsx';
 import { Plus } from 'lucide-react';
-import toast from 'react-hot-toast';
+import toast from '../utils/toast';
 
 const MyUploads = ({ currentUserId }) => {
     const [page, setPage] = useState(1);
@@ -107,11 +107,12 @@ const MyUploads = ({ currentUserId }) => {
             if (res.status === 200) {
                 setMaterialList((prev) => prev.filter((m) => m._id !== id));
                 seenIdsRef.current.delete(id);
-                toast.success("Material deleted successfully")
+                toast.success("Note deleted")
                 setMaterialCount(materialCount - 1)
             }
         } catch (error) {
             console.error('Delete error:', error.response?.data || error);
+            toast.error(error.response?.data?.error || "Could not delete this note. Please try again.");
         } finally {
             setDeletingId(null);
         }

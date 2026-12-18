@@ -12,6 +12,7 @@ import routes from "./routes/index.js";
 import { storage } from "./cloudinary/index.js";
 import PROGRAMS from "./config/programs.js";
 import { globalLimiter } from "./utils/rateLimiters.js";
+import backfillSubjectKeys from "./utils/backfillSubjects.js";
 
 
 // Load env variables
@@ -105,8 +106,14 @@ app.use((err, req, res, next) => {
 // Connect DB & start server
 mongoose
     .connect(MONGODB_URL)
-    .then(() => {
+    .then(async () => {
         console.log("✅ MongoDB connected");
+        try {
+            const fixed = await backfillSubjectKeys();
+            if (fixed) console.log(`Updated subject keys on ${fixed} older uploads`);
+        } catch (err) {
+            console.error("Subject key backfill failed (safe to ignore, retried on next start):", err.message);
+        }
         app.listen(PORT, () => console.log(`🚀 Server running at PORT ${PORT}`));
     })
     .catch((err) => {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { motion } from 'framer-motion';
-import toast from 'react-hot-toast';
+import toast from '../utils/toast';
 import api from '../config/api';
 
 const ModeratorRemoveModal = ({ materialId, onClose, onRemoved }) => {
@@ -16,7 +16,7 @@ const ModeratorRemoveModal = ({ materialId, onClose, onRemoved }) => {
                 const res = await api.get('/rules');
                 setAvailableRules(res.data || []);
             } catch {
-                toast.error('Failed to load rules');
+                toast.error('Could not load the rules. Please try again.');
             }
         };
         fetchRules();
@@ -42,11 +42,11 @@ const ModeratorRemoveModal = ({ materialId, onClose, onRemoved }) => {
                 data: { brokenRules },
                 withCredentials: true,
             });
-            toast.success('Material removed successfully');
+            toast.success('Note removed');
             onRemoved(materialId);
             onClose();
         } catch (err) {
-            toast.error(err.response?.data?.error || 'Failed to delete');
+            toast.error(err.response?.data?.error || 'Could not remove this note. Please try again.');
         } finally {
             setLoading(false);
         }

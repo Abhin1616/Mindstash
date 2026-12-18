@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard.jsx';
 import AuthPage from './pages/AuthPage.jsx';
@@ -14,7 +14,7 @@ import Rules from './pages/Rules.jsx';
 import ModerationReports from './pages/ModerationReports.jsx';
 import Chat from './pages/Chat.jsx';
 import api from './config/api.js';
-import { toast } from 'react-hot-toast';
+import toast from './utils/toast';
 import ModDashboard from './pages/ModDashboard.jsx';
 import ModerationUsers from './pages/ModerationUsers.jsx';
 import MaterialPage from './pages/MaterialPage.jsx';
@@ -22,9 +22,11 @@ import Saved from './pages/Saved.jsx';
 import Footer from './components/Footer.jsx';
 import Landing from './pages/Landing.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
+import { AiProvider, clearAiStorage } from './context/AiContext.jsx';
 
 const App = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const [programs, setPrograms] = useState([]);
   const [sortByRecent, setSortByRecent] = useState(true);
@@ -81,9 +83,10 @@ const App = () => {
   useEffect(() => {
     if (isBanned && !banHandledRef.current) {
       banHandledRef.current = true;
+      clearAiStorage();
 
       const handleBan = async () => {
-        toast.error("You’ve been banned and logged out");
+        toast.error("Your account has been suspended. You have been signed out.");
 
         try {
           await api.get("/logout", { withCredentials: true });
@@ -125,11 +128,12 @@ const App = () => {
   const handleLogout = async () => {
     try {
       await api.get('/logout', { withCredentials: true });
+      clearAiStorage(); // a shared computer should not keep the last student's conversation
       setRole(null);
       setLoggedIn(false);
       setCurrentUserId(null);
       navigate('/', { replace: true });
-      toast.success("Logged out sucessfully")
+      toast.success("You have been logged out")
     } catch (err) {
       console.error('Logout failed:', err);
     }
@@ -169,7 +173,13 @@ const App = () => {
   />
   );
 
+  // Pages that need an account wait for the auth check, then send visitors to log in.
+  const requireLogin = (page) => (!authChecked ? null : loggedIn ? page : <Navigate to="/auth" replace />);
+  // The assistant fills the screen, so a footer would only push it off the page.
+  const hideFooter = pathname === '/chat' || pathname === '/ask-ai';
+
   return (
+    <AiProvider userId={loggedIn ? currentUserId : null}>
     <div className="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen">
       <ScrollToTop />
             <Navbar
@@ -197,7 +207,7 @@ const App = () => {
           <Route path="/reports" element={<MyReports />} />
           <Route path="/profile" element={<Profile programs={programs} />} />
           <Route path="/upload-material" element={<UploadMaterial currentUserId={currentUserId} programs={programs} />} />
-          <Route path="/chat" element={<Chat />} />
+          <Route path="/chat" element={requireLogin(<Chat />)} />
           {notifications && (
             <Route
               path="/notifications"
@@ -229,11 +239,12 @@ const App = () => {
           <Route path="/moderation" element={<ModDashboard />} />
           <Route path="/user-moderation" element={<ModerationUsers />} />
           <Route path="/report-moderation" element={<ModerationReports />} />
-          <Route path="/ask-ai" element={<Chat />} />
+          <Route path="/ask-ai" element={<Navigate to="/chat" replace />} />
         </Routes>
       </main>
-      <Footer />
+      {!hideFooter && <Footer />}
     </div>
+    </AiProvider>
   );
 };
 

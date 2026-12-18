@@ -3,7 +3,7 @@ import multer from "multer";
 import { storage } from "../cloudinary/index.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import requireRole from "../utils/requireRole.js";
-import { verifyToken } from "../utils/verifyToken.js";
+import { verifyToken, optionalAuth } from "../utils/verifyToken.js";
 import {
     uploadMaterial,
     deleteMaterial,
@@ -32,7 +32,7 @@ const upload = multer({
 router.post("/materials", verifyToken, requireCompletedProfile, checkBannedUser, upload.single("file"), asyncHandler(uploadMaterial));
 router.delete("/materials/:id", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(deleteMaterial));
 router.patch("/materials/:id", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(updateMaterial));
-router.get("/materials", asyncHandler(getMaterials));
+router.get("/materials", optionalAuth, asyncHandler(getMaterials));
 router.get("/materials/myuploads", verifyToken, requireCompletedProfile, checkBannedUser, asyncHandler(getMyUploads));
 router.get("/materials/:id", verifyToken, requireCompletedProfile, requireRole("moderator"), asyncHandler(getMaterialById));
 router.get("/materials/:id/public", asyncHandler(getPublicMaterial));

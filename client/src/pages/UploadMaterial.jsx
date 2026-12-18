@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { UploadCloud, Loader2, FileText, X } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import toast from '../utils/toast';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../config/api';
-import { MATERIAL_TYPES, typeLabel } from '../utils/materialMeta';
+import { MATERIAL_TYPES, typeLabel, semesterLabel } from '../utils/materialMeta';
+import SubjectInput from '../components/SubjectInput';
 
 const UploadMaterial = ({ currentUserId, programs }) => {
     const navigate = useNavigate();
@@ -28,16 +29,31 @@ const UploadMaterial = ({ currentUserId, programs }) => {
             .catch((err) => console.error(err));
     }, [currentUserId]);
 
+    // Suggest subjects other students in this course already use (even ones with a single note),
+    // so spelling stays consistent. New subjects are still allowed: electives differ between colleges.
     useEffect(() => {
         if (!currentUser.program || !currentUser.branch) return;
-        api.get('/subjects', { params: { program: currentUser.program, branch: currentUser.branch } })
-            .then((res) => setSubjectOptions((res.data?.subjects || []).map((s) => s.name)))
+        const params = { program: currentUser.program, branch: currentUser.branch, min: 1, limit: 100 };
+        if (editableSemester) params.semester = editableSemester;
+        let live = true;
+        api.get('/subjects', { params })
+            .then((res) => live && setSubjectOptions(res.data?.subjects || []))
             .catch(() => { });
-    }, [currentUser.program, currentUser.branch]);
+        return () => { live = false; };
+    }, [currentUser.program, currentUser.branch, editableSemester]);
 
     const branches = programs.find(p => p.name === currentUser.program)?.branches || [];
     const semestersCount = branches.find(b => b.name === currentUser.branch)?.semesters || 0;
     const semesterOptions = Array.from({ length: semestersCount }, (_, i) => (i + 1).toString());
+
+    const missing = [
+        !title.trim() && 'a title',
+        subject.trim().length < 2 && 'a subject',
+        !description.trim() && 'a description',
+        !file && 'a file',
+        !editableSemester && 'a semester',
+    ].filter(Boolean);
+    const ready = missing.length === 0;
 
     const validate = () => {
         const errs = {};
@@ -45,6 +61,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
         else if (title.length > 100) errs.title = 'Max 100 characters allowed';
 
         if (!subject.trim()) errs.subject = 'Subject is required so others can find this';
+        else if (subject.trim().length < 2) errs.subject = 'Subject must be at least 2 characters';
         else if (subject.length > 80) errs.subject = 'Max 80 characters allowed';
 
         if (!description.trim()) errs.description = 'Description is required';
@@ -88,11 +105,11 @@ const UploadMaterial = ({ currentUserId, programs }) => {
             setDescription('');
             setFile(null);
             setErrors({});
-            toast.success('Material uploaded');
+            toast.success('Note uploaded successfully');
             navigate('/uploads', { replace: true });
         } catch (err) {
-            const msg = err?.response?.data?.error || 'Upload failed';
-            setErrors({ file: msg });
+            const msg = err?.response?.data?.error || 'The upload did not go through. Please try again.';
+            setErrors({ form: msg });
         } finally {
             setUploading(false);
         }
@@ -104,6 +121,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
         setErrors((e) => ({ ...e, file: undefined }));
     };
 
+    const Req = () => <span className="text-red-600 dark:text-red-400" aria-hidden="true"> *</span>;
     const field = (name) => errors[name] && <p className="text-red-600 dark:text-red-400 text-sm mt-1.5">{errors[name]}</p>;
     const sizeLabel = file ? (file.size > 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`) : '';
 
@@ -114,25 +132,24 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                 <p className="mt-1 text-gray-600 dark:text-gray-400">Share something that helped you. Good titles and the right subject make it easy for others to find.</p>
             </div>
 
+            <p className="mb-4 -mt-3 text-xs text-gray-500"><span className="text-red-600 dark:text-red-400">*</span> Required</p>
+
             <form onSubmit={handleSubmit} noValidate className="grid lg:grid-cols-[1fr_320px] gap-8 items-start">
                 <div className="surface p-5 sm:p-6 space-y-5">
                     <div>
-                        <label htmlFor="title" className="label">Title</label>
+                        <label htmlFor="title" className="label">Title<Req /></label>
                         <input id="title" className="input" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} placeholder="Chapter, topic or paper name" />
                         {field('title')}
                     </div>
 
                     <div className="grid sm:grid-cols-[1fr_200px] gap-4">
                         <div>
-                            <label htmlFor="subject" className="label">Subject</label>
-                            <input id="subject" className="input" list="subject-options" value={subject} maxLength={80} onChange={(e) => setSubject(e.target.value)} placeholder="Subject name, as in your syllabus" autoComplete="off" />
-                            <datalist id="subject-options">
-                                {subjectOptions.map((name) => <option key={name} value={name} />)}
-                            </datalist>
+                            <label htmlFor="subject" className="label">Subject<Req /></label>
+                            <SubjectInput id="subject" value={subject} onChange={setSubject} options={subjectOptions} invalid={!!errors.subject} placeholder="Subject name, as in your syllabus" />
                             {field('subject')}
                         </div>
                         <div>
-                            <label htmlFor="type" className="label">Type</label>
+                            <label htmlFor="type" className="label">Type<Req /></label>
                             <select id="type" className="input" value={type} onChange={(e) => setType(e.target.value)}>
                                 {MATERIAL_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                             </select>
@@ -141,7 +158,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
 
                     <div>
                         <div className="flex items-baseline justify-between">
-                            <label htmlFor="description" className="label">Description</label>
+                            <label htmlFor="description" className="label">Description<Req /></label>
                             <span className="text-xs text-gray-500">{description.length}/500</span>
                         </div>
                         <textarea id="description" rows={4} className="input resize-y" value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} placeholder="What does this cover? Mention the module, the teacher or the exam year if it helps." />
@@ -149,7 +166,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                     </div>
 
                     <div>
-                        <span className="label">File</span>
+                        <span className="label">File<Req /></span>
                         {file ? (
                             <div className="flex items-center gap-3 rounded-md border border-gray-300 dark:border-white/10 px-3 py-3">
                                 <FileText size={20} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -185,10 +202,10 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                             <input className="input" value={currentUser.branch || ''} disabled readOnly />
                         </div>
                         <div>
-                            <label htmlFor="semester" className="label">Semester</label>
+                            <label htmlFor="semester" className="label">Semester<Req /></label>
                             <select id="semester" className="input" value={editableSemester} onChange={(e) => setEditableSemester(e.target.value)}>
                                 <option value="">Select</option>
-                                {semesterOptions.map((sem) => <option key={sem} value={sem}>{sem}</option>)}
+                                {semesterOptions.map((sem) => <option key={sem} value={sem}>{semesterLabel(sem)}</option>)}
                             </select>
                             {field('semester')}
                         </div>
@@ -203,16 +220,18 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                                 <span className="font-medium text-gray-800 dark:text-gray-200">{subject.trim() || 'Subject'}</span>
                                 <span className="tag">{typeLabel(type)}</span>
-                                <span>{currentUser.program} {currentUser.branch} · Sem {editableSemester || '–'}</span>
+                                <span>{currentUser.program} {currentUser.branch} · {editableSemester ? semesterLabel(editableSemester) : 'Semester'}</span>
                             </div>
                             <p className="mt-1.5 font-medium leading-snug break-words">{title.trim() || 'Your title'}</p>
                             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 line-clamp-3 break-words">{description.trim() || 'Your description will show up here.'}</p>
                         </div>
                     </div>
-                    <button type="submit" disabled={uploading} className="btn-primary w-full !py-2.5">
+                    {errors.form && <p role="alert" className="text-sm rounded-md bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300 px-3 py-2">{errors.form}</p>}
+                    <button type="submit" disabled={uploading || !ready} className="btn-primary w-full !py-2.5 disabled:opacity-50 disabled:cursor-not-allowed">
                         {uploading ? <><Loader2 size={16} className="animate-spin" /> Uploading…</> : 'Upload'}
                     </button>
-                    <p className="text-xs text-gray-500">By uploading you confirm this is yours to share and follows the <a className="underline" href="/community-guidelines">community guidelines</a>.</p>
+                    {!ready && !uploading && <p className="text-xs text-gray-500">Still needed: {missing.join(', ')}.</p>}
+                    <p className="text-xs text-gray-500">By uploading you confirm this is yours to share and follows the <Link className="underline" to="/community-guidelines">community guidelines</Link>.</p>
                 </aside>
             </form>
         </div>

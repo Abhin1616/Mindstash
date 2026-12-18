@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import toast from '../utils/toast';
 import { supportEmail } from '../constants';
 const GoogleAuthSuccess = () => {
     const navigate = useNavigate();
@@ -11,11 +11,7 @@ const GoogleAuthSuccess = () => {
         const userId = params.get('userId');
 
         if (params.get("banned") === "true") {
-            toast(`Contact ${supportEmail} to appeal.`, {
-                duration: 7000,
-                icon: "📩",
-            });
-            toast.error("This account has been suspended for violating our community guidelines.", { duration: 4000 });
+            toast.error(`This account has been suspended for violating our community guidelines. To appeal, contact ${supportEmail}.`, { duration: 7000 });
             navigate('/auth', { replace: true });
             return;
         }

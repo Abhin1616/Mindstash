@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
+import toast from '../utils/toast';
 import { Link } from 'react-router-dom';
 import { Upload, Bookmark, ChevronRight } from 'lucide-react';
 import api from '../config/api';
@@ -9,6 +9,11 @@ const Profile = ({ programs }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({ name: '', program: '', branch: '', semester: '' });
     const [errors, setErrors] = useState({});
+    const [stats, setStats] = useState(null);
+
+    useEffect(() => {
+        api.get('/profile/stats').then((r) => setStats(r.data)).catch(() => { });
+    }, []);
 
     useEffect(() => {
         api.get('/profile', { withCredentials: true })
@@ -21,7 +26,7 @@ const Profile = ({ programs }) => {
                     semester: res.data.semester.toString(),
                 });
             })
-            .catch(() => toast.error('Failed to fetch profile'));
+            .catch(() => toast.error('Could not load your profile. Please refresh.'));
     }, []);
 
     const branches = programs.find(p => p.name === formData.program)?.branches || [];
@@ -69,7 +74,7 @@ const Profile = ({ programs }) => {
             setUserData(prev => ({ ...prev, ...formData, semester: Number(formData.semester) }));
             setIsEditing(false);
         } catch {
-            toast.error('Update failed');
+            toast.error('Could not update your profile. Please try again.');
         }
     };
 
@@ -95,7 +100,16 @@ const Profile = ({ programs }) => {
                 </div>
             </div>
 
-            <div className="mt-6 grid sm:grid-cols-2 gap-3">
+            <dl className="mt-6 grid grid-cols-3 gap-3">
+                {[['Uploads', stats?.uploads], ['Upvotes received', stats?.upvotes], ['Saved notes', stats?.saved]].map(([label, value]) => (
+                    <div key={label} className="surface p-4">
+                        <dd className="text-2xl font-semibold tabular-nums">{value ?? '–'}</dd>
+                        <dt className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{label}</dt>
+                    </div>
+                ))}
+            </dl>
+
+            <div className="mt-3 grid sm:grid-cols-2 gap-3">
                 <Link to="/uploads" className="surface flex items-center gap-3 p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
                     <Upload size={18} className="text-gray-500" />
                     <span className="flex-1 font-medium">My uploads</span>
@@ -111,7 +125,7 @@ const Profile = ({ programs }) => {
             <section className="surface mt-6">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-white/10">
                     <h2 className="font-semibold">Academic details</h2>
-                    {!isEditing && <button onClick={() => setIsEditing(true)} className="btn-secondary !py-1.5">Edit</button>}
+                    {!isEditing && <button type="button" onClick={() => setIsEditing(true)} className="btn-secondary !py-1.5">Edit</button>}
                 </div>
 
                 <div className="p-5 space-y-4">
@@ -141,7 +155,7 @@ const Profile = ({ programs }) => {
                             <label htmlFor="p-sem" className="label">Semester</label>
                             <select id="p-sem" className="input" value={formData.semester} disabled={!isEditing || !formData.branch} onChange={(e) => handleChange('semester', e.target.value)}>
                                 <option value="">Select</option>
-                                {semesterOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+                                {semesterOptions.map((o) => <option key={o} value={o}>Semester {o}</option>)}
                             </select>
                             {err('semester')}
                         </div>

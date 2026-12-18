@@ -1,6 +1,7 @@
 import { banSchema } from "../joiSchemas/banSchema.js";
 import User from "../models/User.js";
 import validate from "../utils/validate.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 export const banUser = async (req, res) => {
     const { userId } = req.params;
@@ -58,53 +59,38 @@ export const unbanUser = async (req, res) => {
 export const getUsersForModeration = async (req, res) => {
     const { banned, search, page = 1 } = req.query;
     const limit = 10;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
 
+    // Moderators are never listed here.
+    const base = { role: { $ne: "moderator" } };
+    const filtered = { ...base };
 
-    const query = {
-        role: { $ne: "moderator" }
-    };
+    if (banned === "true") filtered.isBanned = true;
 
-    if (banned === "true") {
-        query.isBanned = true;
-    }
-
-    if (search) {
-        query.email = { $regex: new RegExp(search, "i") };
+    // Search by name or email. Escaped so the text is matched literally.
+    if (typeof search === "string" && search.trim()) {
+        const pattern = new RegExp(escapeRegex(search.trim().slice(0, 60)), "i");
+        filtered.$or = [{ email: pattern }, { name: pattern }];
     }
 
     try {
-        const skip = (parseInt(page) - 1) * parseInt(limit);
-
-        // Base query to exclude moderators
-        const baseQuery = { role: { $ne: "moderator" } };
-
-        // Count all users excluding moderators
-        const userCount = await User.countDocuments(baseQuery);
-
-        // Apply filters on top of base query
-        const filteredQuery = { ...baseQuery };
-
-        if (banned === "true") {
-            filteredQuery.isBanned = true;
-        }
-
-        if (search) {
-            filteredQuery.email = { $regex: new RegExp(search, "i") };
-        }
-
-        const users = await User.find(filteredQuery)
-            .sort({ email: 1 })
-            .skip(skip)
-            .limit(limit)
-            .select("name email isBanned banReason");
-
-        const total = await User.countDocuments(filteredQuery);
+        const [users, total, bannedCount] = await Promise.all([
+            User.find(filtered)
+                .sort({ email: 1 })
+                .skip((pageNum - 1) * limit)
+                .limit(limit)
+                .select("name email isBanned banReason")
+                .lean(),
+            User.countDocuments(filtered),
+            User.countDocuments({ ...base, isBanned: true }),
+        ]);
 
         res.json({
             users,
-            total,
-            userCount,
-            page: parseInt(page),
+            total,              // accounts matching the current tab and search
+            userCount: total,   // kept for older clients
+            bannedCount,        // all banned accounts, for the tab badge
+            page: pageNum,
             totalPages: Math.ceil(total / limit),
         });
     } catch (err) {

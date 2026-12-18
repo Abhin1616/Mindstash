@@ -12,10 +12,29 @@ import Notification from "../models/Notification.js";
 import RULES from "../config/rules.js";
 import modDeleteSchema from "../joiSchemas/modDeleteSchema.js";
 import mongoose from "mongoose";
+import { MIN_SUBJECT_UPLOADS, cleanSubject, subjectKey, prettifySubject } from "../utils/subject.js";
 
 export const MATERIAL_TYPES = ["notes", "pyq", "syllabus", "assignment", "other"];
 
-const normalize = val => val && val.toLowerCase() !== 'all' ? val : undefined;
+const normalize = val => typeof val === "string" && val && val.toLowerCase() !== 'all' ? val : undefined;
+
+// Only notes from users who are not banned are public (same rule as the browse list).
+const VISIBLE_UPLOADER = [
+    { $lookup: { from: "users", localField: "uploadedBy", foreignField: "_id", as: "uploader" } },
+    { $unwind: "$uploader" },
+    { $match: { "uploader.isBanned": { $ne: true } } },
+];
+
+// If a note with the same subject already exists, reuse its spelling so
+// "dbms" and "DBMS" end up as one subject. Brand-new subjects get tidy casing.
+const resolveSubject = async (raw, excludeId) => {
+    const cleaned = cleanSubject(raw);
+    if (!cleaned) return "";
+    const query = { subjectKey: subjectKey(cleaned) };
+    if (excludeId) query._id = { $ne: excludeId };
+    const existing = await Material.findOne(query).sort({ createdAt: 1 }).select("subject").lean();
+    return existing?.subject || prettifySubject(cleaned);
+};
 
 export const uploadMaterial = async (req, res) => {
     if (!req.body || Object.keys(req.body).length === 0) {
@@ -47,7 +66,7 @@ export const uploadMaterial = async (req, res) => {
             program: value.program,
             branch: value.branch,
             semester: value.semester,
-            subject: value.subject || "",
+            subject: await resolveSubject(value.subject),
             type: value.type || "notes",
             uploadedBy: user._id
         });
@@ -90,7 +109,11 @@ export const deleteMaterial = async (req, res) => {
 const editSchema = Joi.object({
     title: Joi.string().trim().min(1).max(100),
     description: Joi.string().trim().max(500).allow(""),
-    subject: Joi.string().trim().max(80).allow(""),
+    subject: Joi.string().trim().min(2).max(80).pattern(/[\p{L}\p{N}]/u).allow("").messages({
+        "string.min": "Subject must be at least 2 characters",
+        "string.max": "Subject must be under 80 characters",
+        "string.pattern.base": "Subject must contain letters or numbers",
+    }),
     type: Joi.string().valid(...MATERIAL_TYPES),
 }).min(1);
 
@@ -107,6 +130,9 @@ export const updateMaterial = async (req, res) => {
         return res.status(403).json({ error: "You can only edit your own uploads" });
     }
 
+    if (typeof value.subject === "string") {
+        value.subject = await resolveSubject(value.subject, material._id);
+    }
     Object.assign(material, value);
     await material.save();
     res.json({
@@ -154,6 +180,8 @@ export const deleteMaterialAsModerator = async (req, res) => {
 
 export const getMaterials = async (req, res) => {
     const { program, branch, semester, search, type, subject, sort = 'recent', page = 1, limit = 10 } = req.query;
+    // Uploader emails are only for moderators. This route is public, so everyone else gets names only.
+    const isMod = req.user?.role === "moderator";
     const normalizedProgram = normalize(program);
     const normalizedBranch = normalize(branch);
     const semesterNum = Number(semester);
@@ -183,7 +211,7 @@ export const getMaterials = async (req, res) => {
         filter.type = type === "notes" ? { $in: ["notes", null] } : type;
     }
     if (typeof subject === "string" && subject.trim()) {
-        filter.subject = { $regex: `^${escapeRegex(subject.trim().slice(0, 80))}$`, $options: "i" };
+        filter.subjectKey = subjectKey(subject.slice(0, 80));
     }
 
     // Search logic
@@ -224,7 +252,8 @@ export const getMaterials = async (req, res) => {
                     program: 1, branch: 1, semester: 1, createdAt: 1, upvotes: 1,
                     uploadedBy: {
                         _id: "$uploadedBy._id",
-                        name: "$uploadedBy.name"
+                        name: "$uploadedBy.name",
+                        ...(isMod ? { email: "$uploadedBy.email" } : {})
                     }
                 }
             }
@@ -264,7 +293,7 @@ export const getMaterials = async (req, res) => {
             .limit(limitNum)
             .populate({
                 path: 'uploadedBy',
-                select: 'name isBanned email _id',
+                select: isMod ? 'name isBanned email _id' : 'name isBanned _id',
                 match: { isBanned: false }
             })
             .lean(),
@@ -347,39 +376,60 @@ export const getPublicMaterial = async (req, res) => {
     res.json(material);
 };
 
-// ---- Subjects within a filter, with note counts (for browse chips + upload suggestions) ----
+// ---- Subjects within a filter, with note counts ----
+// Browse filters and Popular chips only list subjects that have at least MIN_SUBJECT_UPLOADS notes,
+// so a typo or a one-off never becomes its own section. Upload and edit forms ask for min=1 so
+// people can still match a subject that has only one note so far.
 export const getSubjects = async (req, res) => {
     const { program, branch, semester } = req.query;
-    const match = { subject: { $nin: ["", null] } };
-    const p = normalize(program), b = normalize(branch), s = Number(semester);
-    if (typeof p === "string") match.program = p;
-    if (typeof b === "string") match.branch = b;
-    if (!isNaN(s) && semester !== undefined && semester !== "all") match.semester = s;
+    const min = Math.min(10, Math.max(1, parseInt(req.query.min, 10) || MIN_SUBJECT_UPLOADS));
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 60));
+
+    const match = { subjectKey: { $nin: ["", null] } };
+    const p = normalize(program), b = normalize(branch);
+    const s = typeof semester === "string" ? Number(semester) : NaN;
+    if (p) match.program = p;
+    if (b) match.branch = b;
+    if (Number.isInteger(s) && s >= 1) match.semester = s;
 
     const rows = await Material.aggregate([
         { $match: match },
-        { $group: { _id: { $toLower: "$subject" }, name: { $first: "$subject" }, count: { $sum: 1 } } },
+        ...VISIBLE_UPLOADER,
+        { $sort: { createdAt: 1 } }, // the oldest spelling is the display name
+        { $group: { _id: "$subjectKey", name: { $first: "$subject" }, count: { $sum: 1 } } },
+        { $match: { count: { $gte: min } } },
         { $sort: { count: -1, name: 1 } },
-        { $limit: 60 },
+        { $limit: limit },
         { $project: { _id: 0, name: 1, count: 1 } }
     ]);
     res.json({ subjects: rows });
 };
 
-// Public numbers for the landing page
+// Public numbers for the landing page. Counts follow the same visibility rules as browse.
 export const getStats = async (req, res) => {
-    const [notes, subjects, branches, contributors] = await Promise.all([
-        Material.countDocuments({}),
-        Material.distinct("subject", { subject: { $nin: ["", null] } }),
-        Material.aggregate([{ $group: { _id: { p: "$program", b: "$branch" } } }, { $count: "n" }]),
-        Material.distinct("uploadedBy"),
+    const [result] = await Material.aggregate([
+        ...VISIBLE_UPLOADER,
+        {
+            $facet: {
+                notes: [{ $count: "n" }],
+                contributors: [{ $group: { _id: "$uploadedBy" } }, { $count: "n" }],
+                branches: [{ $group: { _id: { p: "$program", b: "$branch" } } }, { $count: "n" }],
+                subjects: [
+                    { $match: { subjectKey: { $nin: ["", null] } } },
+                    { $group: { _id: "$subjectKey", n: { $sum: 1 } } },
+                    { $match: { n: { $gte: MIN_SUBJECT_UPLOADS } } },
+                    { $count: "n" }
+                ],
+            }
+        }
     ]);
+    const n = (key) => result?.[key]?.[0]?.n || 0;
     res.set("Cache-Control", "public, max-age=300");
     res.json({
-        notes,
-        subjects: subjects.length,
-        branches: branches[0]?.n || 0,
-        contributors: contributors.length,
+        notes: n("notes"),
+        subjects: n("subjects"),
+        branches: n("branches"),
+        contributors: n("contributors"),
     });
 };
 

@@ -2,11 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
-import toast from "react-hot-toast";
+import toast from '../utils/toast';
 import { Download, Bookmark, Share2, Flag, ThumbsUp, Trash2, ArrowLeft, Pencil, BookOpen, GraduationCap } from "lucide-react";
 import api from "../config/api";
 import getDownloadUrl from "../utils/getDownloadUrl";
-import { typeLabel } from "../utils/materialMeta";
+import { typeLabel, semesterLabel } from "../utils/materialMeta";
 import MaterialRow from "../components/MaterialRow";
 import ReportMaterial from "./ReportMaterial";
 import ModeratorRemoveModal from "../components/ModeratorRemoveModal";
@@ -54,15 +54,15 @@ export default function MaterialPage({ currentUserId, role }) {
             .catch(() => { });
     }, [currentUserId, id]);
 
-    const needLogin = () => { toast.error("Log in first"); navigate("/auth"); };
+    const needLogin = () => { toast.error("Please log in to continue"); navigate("/auth"); };
 
     const toggleSave = async () => {
         if (!currentUserId) return needLogin();
         try {
             const res = await api.post(`/materials/${id}/save`, {}, { withCredentials: true });
             setSaved(res.data.saved);
-            toast.success(res.data.saved ? "Saved to your stash" : "Removed from your stash");
-        } catch { toast.error("Could not update saved notes"); }
+            toast.success(res.data.saved ? "Saved to your notes" : "Removed from your saved notes");
+        } catch { toast.error("Could not update your saved notes"); }
     };
 
     const toggleUpvote = async () => {
@@ -81,7 +81,7 @@ export default function MaterialPage({ currentUserId, role }) {
         try {
             if (navigator.share) { await navigator.share({ title: m.title, url }); return; }
             await navigator.clipboard.writeText(url);
-            toast.success("Link copied");
+            toast.success("Link copied to clipboard");
         } catch { /* user cancelled */ }
     };
 
@@ -104,7 +104,7 @@ export default function MaterialPage({ currentUserId, role }) {
             <div className="max-w-xl mx-auto pt-24 text-center">
                 <h1 className="text-2xl font-semibold">{state === "missing" ? "This note isn't available" : "Couldn't load this note"}</h1>
                 <p className="mt-2 text-gray-600 dark:text-gray-400">{state === "missing" ? "It may have been removed by the uploader or a moderator." : "Check your connection and try again."}</p>
-                <Link to="/" className="btn-primary mt-6">Back to browse</Link>
+                <Link to="/browse" className="btn-primary mt-6">Back to browse</Link>
             </div>
         );
     }
@@ -126,7 +126,7 @@ export default function MaterialPage({ currentUserId, role }) {
                             ? <span className="font-semibold text-gray-900 dark:text-gray-100">{m.subject}</span>
                             : canEdit && <button onClick={() => setEditing(true)} className="text-indigo-700 dark:text-indigo-300 hover:underline">Add subject</button>}
                         <span className="tag">{typeLabel(m.type)}</span>
-                        <span>{m.program} {m.branch} · Semester {m.semester}</span>
+                        <span>{m.program} {m.branch} · {semesterLabel(m.semester)}</span>
                     </p>
                     <h1 className="mt-1 text-2xl font-semibold leading-tight break-words">{m.title}</h1>
                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -147,7 +147,7 @@ export default function MaterialPage({ currentUserId, role }) {
                     <OverflowMenu
                         items={[
                             canEdit && { label: "Edit details", icon: Pencil, onClick: () => setEditing(true) },
-                            !isUploader && role !== "moderator" && { label: "Report this note", icon: Flag, onClick: () => (currentUserId ? setReporting(true) : needLogin()), danger: true },
+                            !isUploader && role !== "moderator" && !!currentUserId && { label: "Report this note", icon: Flag, onClick: () => setReporting(true), danger: true },
                             role === "moderator" && !isUploader && { label: "Remove note…", icon: Trash2, onClick: () => setModRemove(true), danger: true },
                         ]}
                     />
@@ -185,7 +185,7 @@ export default function MaterialPage({ currentUserId, role }) {
 
             <div className="mt-8">
                 <section>
-                    <h2 className="text-base font-semibold mb-1">{m.subject ? `More in ${m.subject}` : `More from Semester ${m.semester}`}</h2>
+                    <h2 className="text-base font-semibold mb-1">{m.subject ? `More in ${m.subject}` : `More from ${semesterLabel(m.semester)}`}</h2>
                     {related.length === 0 ? (
                         <p className="text-sm text-gray-500 dark:text-gray-400 py-2">Nothing else here yet.</p>
                     ) : (
@@ -196,7 +196,7 @@ export default function MaterialPage({ currentUserId, role }) {
 
             {editing && <EditMaterialModal material={m} onClose={() => setEditing(false)} onSaved={(u) => setM((prev) => ({ ...prev, ...u }))} />}
             {reporting && <ReportMaterial materialId={m._id} onClose={() => setReporting(false)} />}
-            {modRemove && <ModeratorRemoveModal materialId={m._id} onClose={() => setModRemove(false)} onRemoved={() => { toast.success("Removed"); navigate("/"); }} />}
+            {modRemove && <ModeratorRemoveModal materialId={m._id} onClose={() => setModRemove(false)} onRemoved={() => navigate("/browse")} />}
         </div>
     );
 }

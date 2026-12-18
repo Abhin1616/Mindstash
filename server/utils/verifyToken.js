@@ -20,3 +20,17 @@ export const verifyToken = (req, res, next) => {
         res.status(403).json({ message: msg });
     }
 };
+
+// For public routes that show a little more to logged-in users (e.g. moderators).
+// A missing or invalid token simply means "not logged in"; it never blocks the request.
+export const optionalAuth = (req, _res, next) => {
+    const token = req.cookies?.acc_token;
+    if (token) {
+        try {
+            req.user = jwt.verify(token, JWT_SECRET);
+        } catch {
+            // treat as logged out
+        }
+    }
+    next();
+};

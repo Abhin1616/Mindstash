@@ -93,12 +93,11 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                                         <Download size={16} /> Download
                                     </button>
 
-                                    {uploadedBy?._id !== currentUserId && role !== "moderator" && (
+                                    {!!currentUserId && uploadedBy?._id !== currentUserId && role !== "moderator" && (
                                         <button
                                             onClick={onReport}
-                                            disabled={currentUserId == null}
-                                            className={`flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition ${currentUserId == null ? 'opacity-50 cursor-not-allowed' : ''
-                                                }`}
+                                            type="button"
+                                            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition"
                                         >
                                             <Flag size={16} /> Report
                                         </button>

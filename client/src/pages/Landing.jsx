@@ -4,7 +4,7 @@ import { Search, ArrowRight, FileText, ListChecks, Layers, MessageSquare, Upload
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import api from "../config/api";
-import { typeLabel } from "../utils/materialMeta";
+import { typeLabel, semesterLabel } from "../utils/materialMeta";
 dayjs.extend(relativeTime);
 
 
@@ -105,7 +105,7 @@ export default function Landing({ setFilters, loggedIn }) {
                                     <span className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                                         <span className="font-medium text-gray-700 dark:text-gray-200">{m.subject || m.program + " " + m.branch}</span>
                                         <span className="tag">{typeLabel(m.type)}</span>
-                                        <span>Sem {m.semester}</span>
+                                        <span>{semesterLabel(m.semester)}</span>
                                     </span>
                                     <span className="mt-1 flex items-baseline justify-between gap-3">
                                         <span className="font-medium truncate">{m.title}</span>

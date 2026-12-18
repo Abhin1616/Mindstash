@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Download, Flag, ThumbsUp, Trash2, ChevronDown, ChevronUp, Bookmark, Pencil, Ban } from 'lucide-react';
-import { typeLabel } from '../utils/materialMeta';
+import { typeLabel, semesterLabel } from '../utils/materialMeta';
 import OverflowMenu from './OverflowMenu';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -77,6 +77,7 @@ const MaterialCard = ({
         >
             {/* Upvote column */}
             <button
+                type="button"
                 onClick={() => {
                     if (!isLocked && !isDeleting) {
                         setIsLocked(true);
@@ -101,7 +102,7 @@ const MaterialCard = ({
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                     {subject && <span className="font-semibold text-gray-900 dark:text-gray-100">{subject}</span>}
                     <span className="tag">{typeLabel(type)}</span>
-                    <span>{program} {branch} · Sem {semester}</span>
+                    <span>{program} {branch} · {semesterLabel(semester)}</span>
                     <span className="text-xs uppercase text-gray-400">{fileType}</span>
                 </p>
 
@@ -123,7 +124,7 @@ const MaterialCard = ({
                 {onEdit && !material.subject && (
                     <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
                         No subject yet, so people can't find this by subject.{' '}
-                        <button onClick={() => onEdit(material)} className="font-medium underline">Add one</button>
+                        <button type="button" onClick={() => onEdit(material)} className="font-medium underline">Add one</button>
                     </p>
                 )}
 
@@ -131,6 +132,7 @@ const MaterialCard = ({
                 <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                     {role === "moderator" && !isUploader ? (
                         <button
+                            type="button"
                             onClick={toggleEmail}
                             className="inline-flex items-center font-medium text-indigo-700 dark:text-indigo-300 hover:underline"
                             title="Click to show/hide email"
@@ -155,18 +157,18 @@ const MaterialCard = ({
                         <ArrowUpRight size={15} /> Open
                     </Link>
                     {onToggleSave && (
-                        <button onClick={() => onToggleSave(_id)} className={quiet} aria-pressed={saved}>
+                        <button type="button" onClick={() => onToggleSave(_id)} className={quiet} aria-pressed={saved}>
                             <Bookmark size={15} className={saved ? 'fill-current text-indigo-600 dark:text-indigo-400' : ''} /> {saved ? 'Saved' : 'Save'}
                         </button>
                     )}
-                    <button onClick={download} disabled={isDeleting} className={quiet}>
+                    <button type="button" onClick={download} disabled={isDeleting} className={quiet}>
                         <Download size={15} /> Download
                     </button>
                     <OverflowMenu
                         className="ml-auto"
                         items={[
                             onEdit && { label: 'Edit details', icon: Pencil, onClick: () => onEdit(material) },
-                            !isUploader && role !== 'moderator' && { label: 'Report this note', icon: Flag, onClick: () => (currentUserId ? onReport() : null), danger: true },
+                            !isUploader && role !== 'moderator' && !!currentUserId && { label: 'Report this note', icon: Flag, onClick: onReport, danger: true },
                             role === 'moderator' && !isUploader && { label: 'Remove note…', icon: Trash2, onClick: () => setModRemoveMaterialId(_id), danger: true },
                             role === 'moderator' && !isUploader && setBanUser && { label: 'Ban uploader…', icon: Ban, onClick: () => setBanUser({ id: uploadedBy?._id, name: uploadedBy?.name, email: uploadedBy?.email }), danger: true },
                             isUploader && { label: 'Delete…', icon: Trash2, onClick: () => setConfirmingDeleteId(_id), danger: true, divider: !!onEdit },
@@ -183,8 +185,9 @@ const MaterialCard = ({
                             Delete this material? This can't be undone.
                         </p>
                         <div className="flex justify-end gap-2">
-                            <button onClick={() => setConfirmingDeleteId(null)} className="btn-secondary !py-1.5">Cancel</button>
+                            <button type="button" onClick={() => setConfirmingDeleteId(null)} className="btn-secondary !py-1.5">Cancel</button>
                             <button
+                                type="button"
                                 onClick={() => { setConfirmingDeleteId(null); onDelete(_id); }}
                                 className="btn !py-1.5 bg-red-600 text-white hover:bg-red-700"
                             >

@@ -37,6 +37,7 @@ export default function OverflowMenu({ items, label = "More actions", align = "r
                         <div key={i}>
                             {divider && <div className="my-1 border-t border-gray-200 dark:border-white/10" />}
                             <button
+                                type="button"
                                 role="menuitem"
                                 onClick={() => { setOpen(false); onClick(); }}
                                 className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-sm text-left text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 ${danger ? "hover:!text-red-600 dark:hover:!text-red-400" : ""}`}

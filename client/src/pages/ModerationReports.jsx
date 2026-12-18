@@ -3,9 +3,12 @@ import { Eye, Flag, X } from "lucide-react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import api from "../config/api.js";
-import toast from "react-hot-toast";
+import toast from '../utils/toast';
 import PageHeader from "../components/PageHeader.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
+import BackLink from "../components/BackLink.jsx";
+import useRuleTitles from "../utils/useRuleTitles.js";
+import { semesterLabel } from "../utils/materialMeta.js";
 dayjs.extend(relativeTime);
 
 const TABS = [["pending", "Pending"], ["accepted", "Accepted"], ["rejected", "Rejected"], ["all", "All"]];
@@ -25,6 +28,7 @@ const ModerationReports = () => {
     const [comments, setComments] = useState({});
     const [confirmAccept, setConfirmAccept] = useState(null);
     const [previewMaterial, setPreviewMaterial] = useState(null);
+    const ruleTitle = useRuleTitles();
 
     const fetchReports = async () => {
         setLoading(true);
@@ -48,7 +52,7 @@ const ModerationReports = () => {
             setComments((p) => ({ ...p, [id]: "" }));
             setConfirmAccept(null);
             fetchReports();
-            toast.success(action === "accept" ? "Report accepted, note removed" : "Report rejected");
+            toast.success(action === "accept" ? "Report accepted and note removed" : "Report dismissed");
         } catch (err) {
             console.error("Failed to handle report:", err);
             toast.error("Could not update this report");
@@ -62,17 +66,18 @@ const ModerationReports = () => {
             const { data } = await api.get(`/materials/${materialId}`, { withCredentials: true });
             setPreviewMaterial(data);
         } catch {
-            toast.error("Failed to fetch material.");
+            toast.error("Could not load this note. It may have been removed.");
         }
     };
 
     return (
         <div className="max-w-4xl mx-auto pt-8">
+            <BackLink to="/moderation">Moderation</BackLink>
             <PageHeader title="Reports" subtitle="Review what students have flagged. Accepting a report removes the note." />
 
             <div className="inline-flex rounded-lg border border-gray-200 dark:border-white/10 p-0.5 mb-5">
                 {TABS.map(([v, l]) => (
-                    <button key={v} onClick={() => setStatusFilter(v)} className={`px-3.5 py-1.5 text-sm rounded-md transition ${statusFilter === v ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"}`}>{l}</button>
+                    <button type="button" key={v} onClick={() => setStatusFilter(v)} className={`px-3.5 py-1.5 text-sm rounded-md transition ${statusFilter === v ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"}`}>{l}</button>
                 ))}
             </div>
 
@@ -104,14 +109,14 @@ const ModerationReports = () => {
 
                                     {r.brokenRules?.length > 0 && (
                                         <div className="flex flex-wrap gap-1.5">
-                                            {r.brokenRules.map((rule) => <span key={rule} className="tag">{rule}</span>)}
+                                            {r.brokenRules.map((rule) => <span key={rule} className="tag">{ruleTitle(rule)}</span>)}
                                         </div>
                                     )}
 
                                     <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <Field label="Reported by">{r.reportedBy?.name}<span className="block text-xs text-gray-500 dark:text-gray-400 truncate">{r.reportedBy?.email}</span></Field>
                                         <Field label="Uploaded by">{uploader}<span className="block text-xs text-gray-500 dark:text-gray-400 truncate">{r.uploadedBy?.email || "email unavailable"}</span></Field>
-                                        <Field label="Course">{[r.snapshot?.program, r.snapshot?.branch].filter(Boolean).join(" · ")}{r.snapshot?.semester ? <span className="block text-xs text-gray-500 dark:text-gray-400">Semester {r.snapshot.semester}</span> : null}</Field>
+                                        <Field label="Course">{[r.snapshot?.program, r.snapshot?.branch].filter(Boolean).join(" · ")}{r.snapshot?.semester ? <span className="block text-xs text-gray-500 dark:text-gray-400">{semesterLabel(r.snapshot.semester)}</span> : null}</Field>
                                     </dl>
 
                                     {r.status !== "pending" && (r.reviewedBy || r.moderatorComment) && (
@@ -122,7 +127,7 @@ const ModerationReports = () => {
                                     )}
 
                                     {r.materialId && (
-                                        <button onClick={() => handlePreview(r.materialId)} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-700 dark:text-indigo-300 hover:underline">
+                                        <button type="button" onClick={() => handlePreview(r.materialId)} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-700 dark:text-indigo-300 hover:underline">
                                             <Eye size={15} /> Preview note
                                         </button>
                                     )}

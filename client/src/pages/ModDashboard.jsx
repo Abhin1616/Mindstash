@@ -1,77 +1,51 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
-import { ShieldAlert, Users2 } from "lucide-react";
-import { motion } from "framer-motion";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ShieldAlert, Users2, ChevronRight } from "lucide-react";
+import api from "../config/api";
+import PageHeader from "../components/PageHeader";
 
 const ModDashboard = () => {
-    const navigate = useNavigate();
+    const [summary, setSummary] = useState(null);
 
-    const moderationSections = [
+    useEffect(() => {
+        api.get("/moderation/summary").then((r) => setSummary(r.data)).catch(() => { });
+    }, []);
+
+    const sections = [
         {
-            header: "Content Moderation",
-            cards: [
-                {
-                    title: "Reports",
-                    description: "Review and moderate reported materials.",
-                    icon: (
-                        <ShieldAlert className="w-5 h-5 text-gray-700 dark:text-gray-200" />
-                    ),
-                    path: "/report-moderation",
-                },
-            ],
+            header: "Content",
+            title: "Reports",
+            description: "Review notes that students have flagged.",
+            icon: ShieldAlert,
+            path: "/report-moderation",
+            badge: summary?.pendingReports > 0 ? `${summary.pendingReports} pending` : null,
         },
         {
-            header: "User Moderation",
-            cards: [
-                {
-                    title: "Users",
-                    description: "Manage user bans and violations.",
-                    icon: (
-                        <Users2 className="w-5 h-5 text-gray-700 dark:text-gray-200" />
-                    ),
-                    path: "/user-moderation",
-                },
-            ],
+            header: "People",
+            title: "Users",
+            description: "Search accounts, and manage bans.",
+            icon: Users2,
+            path: "/user-moderation",
+            badge: summary?.bannedUsers > 0 ? `${summary.bannedUsers} banned` : null,
         },
     ];
 
     return (
-        <div className="pt-8">
-            <div className="max-w-4xl mx-auto">
-                <h1 className="text-2xl font-semibold mb-8">
-                    Moderation
-                </h1>
-
-                <div className="grid gap-10 md:grid-cols-2">
-                    {moderationSections.map((section, i) => (
-                        <div key={i}>
-                            <h2 className="eyebrow mb-3">
-                                {section.header}
-                            </h2>
-                            <div className="grid gap-3">
-                                {section.cards.map((card, idx) => (
-                                    <motion.div
-                                        key={idx}
-                                                                                onClick={() => navigate(card.path)}
-                                        className={`group cursor-pointer surface p-4 hover:border-gray-300 dark:hover:border-white/20 transition-colors`}
-                                    >
-                                        <div className="flex items-center gap-3 mb-2">
-                                            <div className="p-2 bg-gray-100 dark:bg-white/10 rounded-md">
-                                                {card.icon}
-                                            </div>
-                                            <h3 className="font-semibold">
-                                                {card.title}
-                                            </h3>
-                                        </div>
-                                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                                            {card.description}
-                                        </p>
-                                    </motion.div>
-                                ))}
-                            </div>
+        <div className="max-w-4xl mx-auto pt-8">
+            <PageHeader title="Moderation" subtitle="Keep MindStash useful and safe." />
+            <div className="grid gap-4 md:grid-cols-2">
+                {sections.map(({ header, title, description, icon: Icon, path, badge }) => (
+                    <Link key={path} to={path} className="group surface p-5 hover:border-gray-300 dark:hover:border-white/20 transition-colors block focus-visible:outline-2">
+                        <p className="eyebrow mb-3">{header}</p>
+                        <div className="flex items-center gap-3">
+                            <span className="p-2 bg-gray-100 dark:bg-white/10 rounded-md"><Icon className="w-5 h-5 text-gray-700 dark:text-gray-200" /></span>
+                            <h2 className="font-semibold">{title}</h2>
+                            {badge && <span className="tag">{badge}</span>}
+                            <ChevronRight size={18} className="ml-auto text-gray-400 group-hover:translate-x-0.5 transition-transform" />
                         </div>
-                    ))}
-                </div>
+                        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{description}</p>
+                    </Link>
+                ))}
             </div>
         </div>
     );

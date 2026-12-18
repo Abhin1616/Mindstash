@@ -12,8 +12,12 @@ const uploadSchema = Joi.object({
         "string.max": "Description must be under 500 characters"
     }),
 
-    subject: Joi.string().trim().max(80).allow("").default("").messages({
-        "string.max": "Subject must be under 80 characters"
+    subject: Joi.string().trim().min(2).max(80).pattern(/[\p{L}\p{N}]/u).required().messages({
+        "string.empty": "Subject is required",
+        "any.required": "Subject is required",
+        "string.min": "Subject must be at least 2 characters",
+        "string.max": "Subject must be under 80 characters",
+        "string.pattern.base": "Subject must contain letters or numbers"
     }),
 
     type: Joi.string().valid("notes", "pyq", "syllabus", "assignment", "other").default("notes").messages({

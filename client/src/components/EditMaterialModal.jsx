@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { X, Loader2 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from '../utils/toast';
 import api from "../config/api";
 import { MATERIAL_TYPES } from "../utils/materialMeta";
+import SubjectInput from "./SubjectInput";
 
 export default function EditMaterialModal({ material, onClose, onSaved }) {
     const [form, setForm] = useState({
@@ -16,13 +17,13 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
     const [options, setOptions] = useState([]);
 
     useEffect(() => {
-        api.get("/subjects", { params: { program: material.program, branch: material.branch } })
-            .then((r) => setOptions((r.data.subjects || []).map((s) => s.name)))
+        api.get("/subjects", { params: { program: material.program, branch: material.branch, semester: material.semester, min: 1, limit: 100 } })
+            .then((r) => setOptions(r.data.subjects || []))
             .catch(() => { });
-    }, [material.program, material.branch]);
+    }, [material.program, material.branch, material.semester]);
 
     useEffect(() => {
-        const onKey = (e) => e.key === "Escape" && onClose();
+        const onKey = (e) => e.key === "Escape" && !e.defaultPrevented && onClose();
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [onClose]);
@@ -32,14 +33,15 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
     const submit = async (e) => {
         e.preventDefault();
         if (!form.title.trim()) return setError("Title is required");
+        if (form.subject.trim() && form.subject.trim().length < 2) return setError("Subject must be at least 2 characters");
         setSaving(true); setError("");
         try {
             const res = await api.patch(`/materials/${material._id}`, form, { withCredentials: true });
-            toast.success("Saved");
+            toast.success("Changes saved");
             onSaved(res.data.material);
             onClose();
         } catch (err) {
-            setError(err.response?.data?.error || "Could not save changes");
+            setError(err.response?.data?.error || "Could not save your changes. Please try again.");
         } finally { setSaving(false); }
     };
 
@@ -55,8 +57,7 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
                 <div className="grid grid-cols-[1fr_150px] gap-3">
                     <div>
                         <label className="label" htmlFor="em-subject">Subject</label>
-                        <input id="em-subject" className="input" list="em-subjects" maxLength={80} value={form.subject} onChange={set("subject")} placeholder="Subject name" autoComplete="off" />
-                        <datalist id="em-subjects">{options.map((o) => <option key={o} value={o} />)}</datalist>
+                        <SubjectInput id="em-subject" value={form.subject} onChange={(v) => setForm((f) => ({ ...f, subject: v }))} options={options} placeholder="Subject name" />
                     </div>
                     <div>
                         <label className="label" htmlFor="em-type">Type</label>

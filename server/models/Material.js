@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { subjectKey } from "../utils/subject.js";
 
 const materialSchema = new mongoose.Schema({
     title: {
@@ -35,6 +36,13 @@ const materialSchema = new mongoose.Schema({
         maxlength: 80,
         default: ''
     },
+    // Lower-cased, whitespace-collapsed subject. Used for grouping and filtering so
+    // "DBMS", "dbms " and "Dbms" are one subject. Kept in sync by the hook below.
+    subjectKey: {
+        type: String,
+        default: '',
+        index: true
+    },
     program: {
         type: String,
         required: true
@@ -60,6 +68,10 @@ const materialSchema = new mongoose.Schema({
     }],
 
 }, { timestamps: true });
+
+materialSchema.pre("validate", function () {
+    this.subjectKey = this.subject ? subjectKey(this.subject) : "";
+});
 
 const Material = mongoose.model("Material", materialSchema);
 export default Material;

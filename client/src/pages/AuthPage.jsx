@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FcGoogle } from 'react-icons/fc';
-import toast from 'react-hot-toast';
+import toast from '../utils/toast';
 import { useNavigate } from 'react-router-dom';
 import api from '../config/api';
 import { Eye, EyeOff, Loader2 } from "lucide-react";
@@ -96,11 +96,7 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId, loggedIn, handleLog
             const data = err.response?.data;
             const error = data?.error || data?.message || 'Something went wrong';
             if (data?.banned) {
-                toast(`Contact ${supportEmail} to appeal.`, {
-                    duration: 7000,
-                    icon: "📩",
-                });
-                toast.error(error, { duration: 4000 });
+                toast.error(`${error} To appeal, contact ${supportEmail}.`, { duration: 7000 });
                 return;
             }
 

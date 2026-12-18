@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../config/api.js';
 import { X } from 'lucide-react';
 import { motion } from 'framer-motion';
-import toast from 'react-hot-toast';
+import toast from '../utils/toast';
 import { useNavigate } from 'react-router-dom';
 
 const ReportMaterial = ({ materialId, onClose }) => {
@@ -12,7 +12,6 @@ const ReportMaterial = ({ materialId, onClose }) => {
     const [availableRules, setAvailableRules] = useState([]);
     const [error, setError] = useState('');
     const [fieldErrors, setFieldErrors] = useState({});
-    const [success, setSuccess] = useState(false);
     const [loading, setLoading] = useState(false);
     const [loadingRules, setLoadingRules] = useState(true);
 
@@ -76,17 +75,15 @@ const ReportMaterial = ({ materialId, onClose }) => {
             }, { withCredentials: true });
 
             if (res.status === 201) {
-                setSuccess(true);
-                setReason('');
-                setBrokenRules([]);
-                setFieldErrors({});
+                toast.success("Report submitted. Thank you for helping keep MindStash useful.");
+                onClose();
                 navigate('/reports', { replace: true });
-                toast.success("Report added sucessfully!")
             }
         } catch (err) {
             if (err.response?.data?.error === "You have already reported this material.") {
-                toast.error("You have already reported this material")
-                onClose()
+                toast.error("You have already reported this note");
+                onClose();
+                return;
             }
             const msg = err.response?.data?.error || 'Something went wrong';
             setError(msg);
@@ -104,21 +101,17 @@ const ReportMaterial = ({ materialId, onClose }) => {
         >
             <div className="surface !shadow-xl w-full max-w-md p-6 relative">
                 <button
+                    type="button"
                     onClick={onClose}
+                    aria-label="Close"
                     className="absolute top-4 right-4 p-1 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
                 >
                     <X className="w-5 h-5" />
                 </button>
 
                 <h2 className="text-lg font-semibold mb-4">
-                    Report Material
+                    Report this note
                 </h2>
-
-                {success && (
-                    <div className="bg-green-50 text-green-800 px-3 py-2 rounded-md mb-4 text-sm dark:bg-green-500/10 dark:text-green-300">
-                        Report submitted successfully.
-                    </div>
-                )}
 
                 {error && (
                     <div className="bg-red-50 text-red-800 px-3 py-2 rounded-md mb-4 text-sm dark:bg-red-500/10 dark:text-red-300">

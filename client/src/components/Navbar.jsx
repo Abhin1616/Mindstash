@@ -57,9 +57,11 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
 
     // Main bar: only the things you use all the time.
     const barLinks = [
-        { to: "/browse", label: "Browse", match: (p) => p === "/browse" || p.startsWith("/material/") },
+        { to: "/browse", label: "Browse", match: (p) => p === "/browse" || p.startsWith("/material/") || (loggedIn && p === "/") },
         ...(loggedIn ? [{ to: "/chat", label: "AI Assistant", match: (p) => p === "/chat" || p === "/ask-ai" }] : []),
         ...(isModerator ? [{ to: "/moderation", label: "Moderation", match: (p) => ["/moderation", "/user-moderation", "/report-moderation"].some((m) => p.startsWith(m)) }] : []),
+        // Logged-in students land on Browse, so the project page gets its own link.
+        { to: "/about", label: "About", match: (p) => p === "/about" || (!loggedIn && p === "/") },
         ...(!loggedIn ? [{ to: "/community-guidelines", label: "Rules", match: (p) => p === "/community-guidelines" }] : []),
     ];
 
@@ -95,6 +97,7 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
     const avatarMenu = !loggedIn ? null : (
         <div className="relative" ref={menuRef}>
             <button
+                type="button"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
@@ -118,7 +121,7 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
                         ))}
                     </div>
                     <div className="p-1.5 border-t border-gray-200 dark:border-white/10">
-                        <button role="menuitem" onClick={logout} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10">
+                        <button type="button" role="menuitem" onClick={logout} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10">
                             <LogOut size={16} className="text-gray-500" /> Log out
                         </button>
                     </div>
@@ -160,6 +163,7 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
                     <ThemeToggle />
                     {bell}
                     <button
+                        type="button"
                         className="p-2 rounded-md text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10"
                         onClick={() => setIsOpen(!isOpen)}
                         aria-label="Toggle menu"
@@ -182,7 +186,7 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
                         {loggedIn ? (
                             <>
                                 <Link to="/upload-material" className="btn-primary flex-1"><Upload size={16} /> Upload</Link>
-                                <button onClick={logout} className="btn-secondary flex-1">Log out</button>
+                                <button type="button" onClick={logout} className="btn-secondary flex-1">Log out</button>
                             </>
                         ) : (
                             <Link to="/auth" className="btn-primary flex-1">Log in</Link>
