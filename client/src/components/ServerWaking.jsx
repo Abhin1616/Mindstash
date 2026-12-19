@@ -5,6 +5,7 @@ import Logo from "./Logo";
 
 const POLL_MS = 4000;
 const SLOW_AFTER_S = 90;
+const CONTACT_EMAIL = "abhinraj2003@gmail.com";
 
 // Shown instead of the app while the backend is asleep or unreachable. The free hosting plan
 // stops the server after a while without traffic, and starting it again takes up to a minute.
@@ -61,6 +62,11 @@ export default function ServerWaking({ onReady }) {
                 {slow && !offline && (
                     <div className="mt-5 rounded-lg bg-gray-50 dark:bg-white/5 p-3 text-sm text-left">
                         <p>This is taking longer than usual. The hosting service may be having trouble.</p>
+                        <p className="mt-2 text-gray-600 dark:text-gray-400">
+                            Still not working? Email me at{" "}
+                            <a className="underline text-indigo-700 dark:text-indigo-300" href={`mailto:${CONTACT_EMAIL}?subject=MindStash%20is%20not%20loading`}>{CONTACT_EMAIL}</a>
+                            {" "}and I will look into it.
+                        </p>
                         <button type="button" className="btn-secondary mt-3" onClick={() => { startedAt.current = Date.now(); setSeconds(0); setAttempt((a) => a + 1); }}>Try again</button>
                     </div>
                 )}
