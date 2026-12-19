@@ -4,6 +4,7 @@ import Material from "../models/Material.js";
 import AiCache from "../models/AiCache.js";
 import { DAILY_LIMIT, reserveQuota, refundQuota, getRemaining } from "../utils/aiQuota.js";
 import { geminiStatus, isTemporary, callWithFallback } from "../utils/geminiErrors.js";
+import { createSlotLimiter } from "../utils/slotLimiter.js";
 
 if (process.env.NODE_ENV !== "production") {
     dotenv.config();
@@ -22,6 +23,15 @@ const MAX_MESSAGE_CHARS = 2000;
 const MAX_HISTORY_TURNS = 10;
 const MAX_HISTORY_CHARS = 4000;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+// A 10 MB file takes roughly 40 MB of memory while it is downloaded, encoded and sent, and the
+// free server has little to spare. Only a few file-based requests run at once; the rest wait
+// briefly, then get "busy" instead of risking an out-of-memory crash. Chat without a file is not limited.
+const fileSlots = createSlotLimiter({
+    maxRunning: parseInt(process.env.AI_MAX_CONCURRENT_FILES, 10) || 3,
+    maxWaiting: 6,
+    maxWaitMs: 30 * 1000,
+});
 
 const SYSTEM_PROMPT = `You are MindStash AI, a study assistant for university students.
 - Be accurate, clear and concise. Use Markdown (short headings, bullets, tables where useful).
@@ -112,6 +122,7 @@ export const chatWithGemini = async (req, res) => {
     }
 
     let reserved = false;
+    let releaseSlot = null;
     try {
         const parts = [];
         let material = null;
@@ -135,6 +146,8 @@ export const chatWithGemini = async (req, res) => {
                 }
             }
         }
+
+        if (material) releaseSlot = await fileSlots.acquire();
 
         const remaining = await reserveQuota(req.user.id);
         if (remaining === null) {
@@ -195,11 +208,13 @@ export const chatWithGemini = async (req, res) => {
     } catch (err) {
         console.error("Gemini error:", err.message);
         if (reserved) await refundQuota(req.user.id).catch(() => {});
-        const busy = isTemporary(err);
+        const busy = isTemporary(err) || err.code === "SLOTS_FULL";
         res.status(busy ? 429 : 502).json({
             error: busy
                 ? "The AI is busy right now. Try again in a minute."
                 : "The AI couldn't process that. Try again, or pick a smaller file.",
         });
+    } finally {
+        if (releaseSlot) releaseSlot();
     }
 };
