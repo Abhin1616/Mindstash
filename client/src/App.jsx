@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard.jsx';
@@ -23,6 +23,8 @@ import Footer from './components/Footer.jsx';
 import Landing from './pages/Landing.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 import { AiProvider, clearAiStorage } from './context/AiContext.jsx';
+import ServerWaking from './components/ServerWaking.jsx';
+import { isServerDown } from './utils/serverDown';
 
 const App = () => {
   const navigate = useNavigate();
@@ -45,15 +47,30 @@ const App = () => {
   const [isBanned, setIsBanned] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const banHandledRef = useRef(false);
+  // Set when the backend is asleep or unreachable; bootKey re-runs the first requests once it answers.
+  const [serverWaking, setServerWaking] = useState(false);
+  const [bootKey, setBootKey] = useState(0);
+  const handleServerReady = useCallback(() => { setServerWaking(false); setBootKey((k) => k + 1); }, []);
 
   const toggleSort = () => setSortByRecent(prev => !prev);
 
+  // Program list: needed once, not every time the login state changes.
   useEffect(() => {
-    const fetchInitialData = async () => {
-      try {
-        const progRes = await api.get('/programs');
-        setPrograms(progRes.data);
+    api.get('/programs')
+      .then((res) => setPrograms(res.data))
+      .catch((err) => { if (isServerDown(err)) setServerWaking(true); });
+  }, [bootKey]);
 
+  // Who is logged in. Runs again after login or logout, but skips when the state is already known.
+  useEffect(() => {
+    const settled = authChecked && (
+      (loggedIn && typeof role === 'string' && currentUserId) ||
+      (!loggedIn && role === null && !currentUserId)
+    );
+    if (settled) return;
+
+    const verify = async () => {
+      try {
         const authRes = await api.get('/verify-token', { withCredentials: true });
 
         if (authRes.status === 200 && authRes.data?.user) {
@@ -67,18 +84,23 @@ const App = () => {
           setIsBanned(false);
           setLoggedIn(false);
         }
-      } catch {
+        setAuthChecked(true);
+      } catch (err) {
+        // A sleeping server says nothing about the login. Do not log the visitor out because of it.
+        if (isServerDown(err)) {
+          setServerWaking(true);
+          return;
+        }
         setCurrentUserId(null);
         setRole(null);
         setIsBanned(false);
         setLoggedIn(false);
-      } finally {
         setAuthChecked(true);
       }
     };
 
-    fetchInitialData();
-  }, [role, loggedIn]);
+    verify();
+  }, [role, loggedIn, currentUserId, authChecked, bootKey]);
 
   useEffect(() => {
     if (isBanned && !banHandledRef.current) {
@@ -110,6 +132,7 @@ const App = () => {
 
 
   useEffect(() => {
+    if (serverWaking) return;
     const interval = setInterval(async () => {
       try {
         const res = await api.get("/verify-token", { withCredentials: true });
@@ -122,7 +145,7 @@ const App = () => {
     }, 60000);
 
   return () => clearInterval(interval);
-  }, []);
+  }, [serverWaking]);
 
 
   const handleLogout = async () => {
@@ -140,7 +163,7 @@ const App = () => {
   };
 
   useEffect(() => {
-    if (!loggedIn) return;
+    if (!loggedIn || serverWaking) return;
 
     const fetchNotifications = async () => {
       try {
@@ -157,8 +180,9 @@ const App = () => {
 
     const interval = setInterval(fetchNotifications, 30000); // Poll every 30s
     return () => clearInterval(interval);
-  }, [loggedIn]);
+  }, [loggedIn, serverWaking]);
 
+  if (serverWaking) return <ServerWaking onReady={handleServerReady} />;
 
   const browse = (
   <Dashboard
@@ -191,7 +215,6 @@ const App = () => {
         filters={filters}
         setFilters={setFilters}
         role={role}
-        setRole={setRole}
       />
 
       <main className="pt-14 px-4 sm:px-6 lg:px-8 pb-12 min-h-[calc(100vh-8rem)]">

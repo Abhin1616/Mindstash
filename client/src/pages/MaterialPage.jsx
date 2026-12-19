@@ -129,6 +129,7 @@ export default function MaterialPage({ currentUserId, role }) {
                         {m.subject
                             ? <span className="font-semibold text-gray-900 dark:text-gray-100">{m.subject}</span>
                             : canEdit && <button onClick={() => setEditing(true)} className="text-indigo-700 dark:text-indigo-300 hover:underline">Add subject</button>}
+                        {m.subject && m.courseCode && <span className="text-xs text-gray-500 dark:text-gray-400">{m.courseCode}</span>}
                         <span className="tag">{typeLabel(m.type)}</span>
                         <span>{m.program} {m.branch} · {semesterLabel(m.semester)}</span>
                     </p>

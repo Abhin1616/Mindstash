@@ -5,9 +5,10 @@ import Notification from "../models/Notification.js";
 import validate from "../utils/validate.js";
 import reportSchema from "../joiSchemas/reportSchema.js";
 import getPublicId from "../utils/getPublicId.js";
-import cloudinary from "cloudinary";
+import { cloudinary } from "../cloudinary/index.js";
 import handleReportSchema from "../joiSchemas/handleReportSchema.js";
 import RULES from "../config/rules.js";
+import { resolveReportsForMaterial, MOD_REMOVED_COMMENT } from "../utils/resolveReports.js";
 
 
 export const getMyReports = async (req, res) => {
@@ -16,7 +17,8 @@ export const getMyReports = async (req, res) => {
         .populate("material");
     const result = reports.map(report => ({
         _id: report._id,
-        status: report.status,
+        // Safety net: a pending report can never point at a deleted note.
+        status: report.status === "pending" && !report.material ? "resolved" : report.status,
         materialId: report.material?._id || null,
         isMaterialDeleted: !report.material,
         materialTitle: report.material?.title || report.materialSnapshot?.title || "Unknown",
@@ -24,7 +26,9 @@ export const getMyReports = async (req, res) => {
         createdAt: report.createdAt,
         reason: report.reason,
         brokenRules: report.brokenRules,
-        moderatorComment: report.moderatorComment
+        moderatorComment: report.status === "pending" && !report.material && !report.moderatorComment
+            ? "The note is no longer available"
+            : report.moderatorComment
     }));
 
     res.status(200).json(result);
@@ -82,10 +86,10 @@ export const submitReport = async (req, res) => {
     res.status(201).json({ message: "Report submitted successfully", report: newReport });
 };
 
-// ✅ Unified moderation route: /reports/moderation?status=pending|accepted|rejected|all
+// ✅ Unified moderation route: /reports/moderation?status=pending|accepted|rejected|resolved|all
 export const getModerationReports = async (req, res) => {
     const { status = "pending" } = req.query;
-    const validStatuses = ["pending", "accepted", "rejected", "all"];
+    const validStatuses = ["pending", "accepted", "rejected", "resolved", "all"];
     if (!validStatuses.includes(status)) {
         return res.status(400).json({ error: "Invalid status filter" });
     }
@@ -147,66 +151,67 @@ export const getModerationReports = async (req, res) => {
 
 
 export const handleReport = async (req, res) => {
-    const { valid, error, value } = validate(handleReportSchema, req.body);
+    const { valid, error } = validate(handleReportSchema, req.body);
     if (!valid) return res.status(400).json({ error });
 
     const { action, comment } = req.body;
-    const validActions = ["accept", "reject"];
-    if (!validActions.includes(action)) {
-        return res.status(400).json({ error: "Invalid action. Use 'accept' or 'reject'." });
-    }
 
-    const report = await Report.findById(req.params.id).populate("material reportedBy");
+    const report = await Report.findById(req.params.id).populate("reportedBy", "_id");
     if (!report) return res.status(404).json({ error: "Report not found" });
     if (report.status !== "pending") return res.status(400).json({ error: "Report already reviewed" });
 
-    report.status = action === "accept" ? "accepted" : "rejected";
-    report.reviewedBy = req.user.id;
-    report.moderatorComment = comment || "";
-    await report.save();
+    if (action === "reject") {
+        report.status = "rejected";
+        report.reviewedBy = req.user.id;
+        report.moderatorComment = comment || "";
+        await report.save();
 
-    // Try to delete the material if action is accept
-    if (action === "accept" && report.material) {
-        try {
-            const material = report.material;
-            const publicId = getPublicId(material.fileUrl);
-            if (publicId) {
-                await cloudinary.uploader.destroy(publicId);
-            }
-            await Material.deleteOne({ _id: material._id });
-
-            const brokenRuleTitles = report.brokenRules?.map(id => {
-                const rule = RULES.find(r => r.id === id);
-                return rule ? rule.title : null;
-            }).filter(Boolean);
-            const ruleList = brokenRuleTitles.length ? ` Violated rules: ${brokenRuleTitles.join(", ")}.` : "";
-            const message = `Your upload titled "${material.title}" was removed for violating community guidelines.${ruleList}`;
-
+        if (report.reportedBy?._id) {
             await Notification.create({
-                user: material.uploadedBy,
-                type: "material_deleted",
-                message,
-                relatedMaterial: material._id
+                user: report.reportedBy._id,
+                type: "report_reject",
+                message: `Your report for "${report.materialSnapshot?.title || "a material"}" was rejected.`,
+                relatedMaterial: report.material
             });
-
-        } catch (err) {
-            console.error("Error deleting material:", err);
         }
+        return res.status(200).json({ message: "Report rejected successfully" });
     }
 
-    // Always notify the reporter (if present)
-    const materialTitle = report.material?.title || report.materialSnapshot?.title || "a material";
-    const relatedMaterialId = report.material?._id || null;
+    // accept: remove the note first. If that fails, the report stays pending so it can be retried.
+    const material = await Material.findById(report.material);
+    if (material) {
+        try {
+            const publicId = getPublicId(material.fileUrl);
+            if (publicId) await cloudinary.uploader.destroy(publicId);
+            await Material.deleteOne({ _id: material._id });
+        } catch (err) {
+            console.error("Error deleting material:", err);
+            return res.status(500).json({ error: "Failed to delete the note. The report is still pending." });
+        }
 
-    if (report.reportedBy?._id) {
+        const brokenRuleTitles = (report.brokenRules || []).map(id => {
+            const rule = RULES.find(r => r.id === id);
+            return rule ? rule.title : null;
+        }).filter(Boolean);
+        const ruleList = brokenRuleTitles.length ? ` Violated rules: ${brokenRuleTitles.join(", ")}.` : "";
         await Notification.create({
-            user: report.reportedBy._id,
-            type: `report_${action}`,
-            message: `Your report for "${materialTitle}" was ${action}ed.`,
-            relatedMaterial: relatedMaterialId
+            user: material.uploadedBy,
+            type: "material_deleted",
+            message: `Your upload titled "${material.title}" was removed for violating community guidelines.${ruleList}`,
+            relatedMaterial: material._id
         });
     }
 
-    res.status(200).json({ message: `Report ${action}ed successfully` });
-};
+    // Accepts this report and any other pending report on the same note, and notifies each reporter.
+    const closed = await resolveReportsForMaterial(report.material, {
+        status: "accepted",
+        comment: comment || MOD_REMOVED_COMMENT,
+        reviewerId: req.user.id
+    });
+    if (closed === 0) {
+        // Another moderator closed it between our check and now; nothing more to do.
+        return res.status(400).json({ error: "Report already reviewed" });
+    }
 
+    res.status(200).json({ message: "Report accepted successfully" });
+};

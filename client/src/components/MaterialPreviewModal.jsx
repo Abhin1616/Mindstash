@@ -15,7 +15,7 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
     }, [material]);
 
     if (!material) return null;
-    const { _id, title, description, fileUrl, fileType, program, uploadedBy, branch, semester } = material;
+    const { _id, title, description, fileUrl, fileType, program, uploadedBy, branch, semester, subject, courseCode } = material;
     const isPDF = fileType === 'pdf';
 
     return (
@@ -35,7 +35,14 @@ const MaterialPreviewModal = ({ isOpen, onClose, material, onReport, currentUser
                     >
                         {/* Header */}
                         <div className="flex justify-between items-center px-4 py-3 border-b border-gray-200 dark:border-white/10">
-                            <h2 className="text-lg font-semibold truncate">{title}</h2>
+                            <div className="min-w-0">
+                                <h2 className="text-lg font-semibold truncate">{title}</h2>
+                                {subject && (
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                        {subject}{courseCode && <span> · {courseCode}</span>}
+                                    </p>
+                                )}
+                            </div>
                             <button onClick={onClose} className="text-gray-500 hover:text-red-500 transition">
                                 <X size={20} />
                             </button>

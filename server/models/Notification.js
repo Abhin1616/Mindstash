@@ -15,6 +15,15 @@ const notificationSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    // Optional: what the notification is about (e.g. "report_accepted", "material_deleted").
+    type: {
+        type: String,
+        default: ""
+    },
+    relatedMaterial: {
+        type: mongoose.Schema.Types.ObjectId,
+        default: null
+    },
     createdAt: {
         type: Date,
         default: Date.now

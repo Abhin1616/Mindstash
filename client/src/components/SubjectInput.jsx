@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { looksLikeAcronym, ACRONYM_MESSAGE } from "../utils/subject";
 
 const norm = (s) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 // Free-text subject field that suggests subjects people have already used.
-// Suggestions keep spelling consistent ("DBMS" vs "dbms") without limiting what you can type,
-// because electives differ from college to college.
+// A subject is always the full name ("Database Management Systems", not "DBMS"), so a lone
+// short all-caps word is flagged here and older abbreviation subjects are not suggested.
 export default function SubjectInput({ id, value, onChange, options = [], placeholder, maxLength = 80, invalid = false }) {
     const listId = useId();
     const wrapRef = useRef(null);
@@ -12,12 +13,13 @@ export default function SubjectInput({ id, value, onChange, options = [], placeh
     const [active, setActive] = useState(-1);
 
     const query = norm(value);
+    const acronym = looksLikeAcronym(value);
     const matches = useMemo(
-        () => options.filter((o) => !query || norm(o.name).includes(query)).slice(0, 8),
+        () => options.filter((o) => !looksLikeAcronym(o.name) && (!query || norm(o.name).includes(query))).slice(0, 8),
         [options, query]
     );
     const exact = options.some((o) => norm(o.name) === query);
-    const showNew = query.length >= 2 && !exact;
+    const showNew = query.length >= 2 && !exact && !acronym;
     const visible = open && (matches.length > 0 || showNew);
 
     useEffect(() => {
@@ -58,7 +60,8 @@ export default function SubjectInput({ id, value, onChange, options = [], placeh
                 aria-controls={listId}
                 aria-autocomplete="list"
                 aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-                aria-invalid={invalid || undefined}
+                aria-invalid={invalid || acronym || undefined}
+                aria-describedby={acronym ? `${listId}-hint` : undefined}
                 autoComplete="off"
                 className="input"
                 value={value}
@@ -68,6 +71,7 @@ export default function SubjectInput({ id, value, onChange, options = [], placeh
                 onFocus={() => setOpen(true)}
                 onKeyDown={onKeyDown}
             />
+            {acronym && <p id={`${listId}-hint`} className="text-red-600 dark:text-red-400 text-sm mt-1.5">{ACRONYM_MESSAGE}</p>}
             {visible && (
                 <ul id={listId} role="listbox" className="absolute z-30 mt-1 w-full surface !shadow-lg max-h-64 overflow-y-auto p-1">
                     {matches.map((o, i) => (

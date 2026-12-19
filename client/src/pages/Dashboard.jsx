@@ -187,7 +187,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
                 <input
                     type="search"
-                    placeholder="Search by subject, topic or title"
+                    placeholder="Search by subject, course code or title"
                     aria-label="Search materials"
                     value={filters.search}
                     onChange={handleSearchChange}

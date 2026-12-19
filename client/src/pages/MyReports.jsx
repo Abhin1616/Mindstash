@@ -73,7 +73,7 @@ const MyReports = () => {
 
                             {report.moderatorComment && report.moderatorComment.trim() !== "" && (
                                 <div className="mt-4 rounded-lg bg-gray-50 dark:bg-white/5 p-3">
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">Moderator's reply</p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400">{report.status === "resolved" ? "Update" : "Moderator's reply"}</p>
                                     <p className="mt-1 text-sm whitespace-pre-line">{report.moderatorComment}</p>
                                 </div>
                             )}

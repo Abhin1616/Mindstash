@@ -13,7 +13,8 @@ import RULES from "../config/rules.js";
 import modDeleteSchema from "../joiSchemas/modDeleteSchema.js";
 import mongoose from "mongoose";
 import maskEmail from "../utils/maskEmail.js";
-import { MIN_SUBJECT_UPLOADS, cleanSubject, subjectKey, prettifySubject } from "../utils/subject.js";
+import { resolveReportsForMaterial, MOD_REMOVED_COMMENT, UPLOADER_REMOVED_COMMENT } from "../utils/resolveReports.js";
+import { MIN_SUBJECT_UPLOADS, cleanSubject, subjectKey, prettifySubject, looksLikeAcronym, ACRONYM_MESSAGE } from "../utils/subject.js";
 
 export const MATERIAL_TYPES = ["notes", "pyq", "syllabus", "assignment", "other"];
 
@@ -68,6 +69,7 @@ export const uploadMaterial = async (req, res) => {
             branch: value.branch,
             semester: value.semester,
             subject: await resolveSubject(value.subject),
+            courseCode: value.courseCode || "",
             type: value.type || "notes",
             uploadedBy: user._id
         });
@@ -105,20 +107,31 @@ export const deleteMaterial = async (req, res) => {
     }
 
     await material.deleteOne();
+    try {
+        await resolveReportsForMaterial(material._id, { status: "resolved", comment: UPLOADER_REMOVED_COMMENT });
+    } catch (err) {
+        // The note is already gone; startup cleanup and getMyReports cover any report left behind.
+        console.error("Could not resolve reports for deleted note:", err.message);
+    }
     res.status(200).json({ message: "Material deleted successfully" });
 };
 const editSchema = Joi.object({
     title: Joi.string().trim().min(1).max(100),
     description: Joi.string().trim().max(500).allow(""),
-    subject: Joi.string().trim().min(2).max(80).pattern(/[\p{L}\p{N}]/u).allow("").messages({
+    subject: Joi.string().trim().min(2).max(80).pattern(/[\p{L}\p{N}]/u).allow("")
+        .custom((value, helpers) => (looksLikeAcronym(value) ? helpers.message(ACRONYM_MESSAGE) : value))
+        .messages({
         "string.min": "Subject must be at least 2 characters",
         "string.max": "Subject must be under 80 characters",
         "string.pattern.base": "Subject must contain letters or numbers",
     }),
+    courseCode: Joi.string().trim().max(20).allow("").messages({
+        "string.max": "Course code must be under 20 characters",
+    }),
     type: Joi.string().valid(...MATERIAL_TYPES),
 }).min(1);
 
-// Owner or moderator can fix a note's title, description, subject and type.
+// Owner or moderator can fix a note's title, description, subject, course code and type.
 export const updateMaterial = async (req, res) => {
     const { error, value } = editSchema.validate(req.body || {});
     if (error) return res.status(400).json({ error: error.details[0].message });
@@ -138,7 +151,7 @@ export const updateMaterial = async (req, res) => {
     await material.save();
     res.json({
         message: "Updated",
-        material: { _id: material._id, title: material.title, description: material.description, subject: material.subject, type: material.type },
+        material: { _id: material._id, title: material.title, description: material.description, subject: material.subject, courseCode: material.courseCode, type: material.type },
     });
 };
 
@@ -169,8 +182,16 @@ export const deleteMaterialAsModerator = async (req, res) => {
 
         await Notification.create({
             user: material.uploadedBy,
-            message
+            type: "material_deleted",
+            message,
+            relatedMaterial: material._id
         });
+
+        try {
+            await resolveReportsForMaterial(material._id, { status: "accepted", comment: MOD_REMOVED_COMMENT, reviewerId: req.user.id });
+        } catch (err) {
+            console.error("Could not resolve reports for removed note:", err.message);
+        }
 
         return res.status(200).json({ message: "Material deleted successfully by moderator" });
     } catch (err) {
@@ -221,6 +242,7 @@ export const getMaterials = async (req, res) => {
         filter.$or = searchWords.flatMap(word => ([
             { title: { $regex: escapeRegex(word), $options: 'i' } },
             { subject: { $regex: escapeRegex(word), $options: 'i' } },
+            { courseCode: { $regex: escapeRegex(word), $options: 'i' } },
             { description: { $regex: escapeRegex(word), $options: 'i' } }
         ]));
     }
@@ -249,7 +271,7 @@ export const getMaterials = async (req, res) => {
             { $limit: limitNum },
             {
                 $project: {
-                    title: 1, description: 1, fileUrl: 1, fileType: 1, subject: 1, type: 1,
+                    title: 1, description: 1, fileUrl: 1, fileType: 1, subject: 1, courseCode: 1, type: 1,
                     program: 1, branch: 1, semester: 1, createdAt: 1, upvotes: 1,
                     uploadedBy: {
                         _id: "$uploadedBy._id",

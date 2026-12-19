@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import Material from "../models/Material.js";
 import AiCache from "../models/AiCache.js";
 import { DAILY_LIMIT, reserveQuota, refundQuota, getRemaining } from "../utils/aiQuota.js";
+import { geminiStatus, isTemporary, callWithFallback } from "../utils/geminiErrors.js";
 
 if (process.env.NODE_ENV !== "production") {
     dotenv.config();
@@ -12,6 +13,10 @@ const AI_TIMEOUT_MS = 60 * 1000;
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 // Override with GEMINI_MODEL in .env if Google retires this one.
 const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+// Used once when the main model is overloaded (503/429) or retired (404). Set GEMINI_FALLBACK_MODEL=""
+// to turn it off. Check the name in Google AI Studio, since model names change.
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL ?? "gemini-2.5-flash-lite";
+const FALLBACK_DELAY_MS = 1000;
 
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_HISTORY_TURNS = 10;
@@ -153,26 +158,33 @@ export const chatWithGemini = async (req, res) => {
         // Gemini requires history to start with a user turn.
         while (cleanHistory.length && cleanHistory[0].role !== "user") cleanHistory.shift();
 
-        const model = genAI.getGenerativeModel({
-            model: MODEL_NAME,
-            systemInstruction: SYSTEM_PROMPT,
-            generationConfig: JSON_MODES.includes(mode)
-                ? { maxOutputTokens: 8192, temperature: 0.4, responseMimeType: "application/json" }
-                : { maxOutputTokens: 2048, temperature: 0.4 },
+        const generationConfig = JSON_MODES.includes(mode)
+            ? { maxOutputTokens: 8192, temperature: 0.4, responseMimeType: "application/json" }
+            : { maxOutputTokens: 2048, temperature: 0.4 };
+        const run = async (modelName) => {
+            const model = genAI.getGenerativeModel({ model: modelName, systemInstruction: SYSTEM_PROMPT, generationConfig });
+            const chat = model.startChat({ history: cleanHistory });
+            // Do not let a hung Gemini call hold the request (and the user's quota) open forever.
+            let timer;
+            const timeout = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error("Gemini request timed out")), AI_TIMEOUT_MS);
+            });
+            return Promise.race([chat.sendMessage(parts), timeout]).finally(() => clearTimeout(timer));
+        };
+
+        const { result, usedFallback } = await callWithFallback(run, {
+            primary: MODEL_NAME,
+            fallback: FALLBACK_MODEL,
+            delayMs: FALLBACK_DELAY_MS,
+            onFallback: (err) => console.warn(`Gemini ${MODEL_NAME} failed (${geminiStatus(err)}), trying ${FALLBACK_MODEL}`),
         });
-        const chat = model.startChat({ history: cleanHistory });
-        // Do not let a hung Gemini call hold the request (and the user's quota) open forever.
-        let timer;
-        const timeout = new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error("Gemini request timed out")), AI_TIMEOUT_MS);
-        });
-        const result = await Promise.race([chat.sendMessage(parts), timeout]).finally(() => clearTimeout(timer));
         const reply = result.response.text();
         if (JSON_MODES.includes(mode) && !validStudyJson(mode, reply)) {
             throw new Error("AI returned malformed " + mode);
         }
 
-        if (material && CACHEABLE.includes(mode)) {
+        // Answers from the backup model are not cached, so everyone else still gets the main model's answer.
+        if (material && CACHEABLE.includes(mode) && !usedFallback) {
             await AiCache.updateOne(
                 { material: material._id, mode },
                 { $set: { fileUrl: material.fileUrl, reply, createdAt: new Date() } },
@@ -183,7 +195,7 @@ export const chatWithGemini = async (req, res) => {
     } catch (err) {
         console.error("Gemini error:", err.message);
         if (reserved) await refundQuota(req.user.id).catch(() => {});
-        const busy = /429|quota|rate/i.test(err.message);
+        const busy = isTemporary(err);
         res.status(busy ? 429 : 502).json({
             error: busy
                 ? "The AI is busy right now. Try again in a minute."

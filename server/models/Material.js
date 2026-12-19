@@ -36,6 +36,14 @@ const materialSchema = new mongoose.Schema({
         maxlength: 80,
         default: ''
     },
+    // Optional course code (e.g. "CS301"). Metadata only: shown and searchable, never used to
+    // group or count, because codes differ between universities and change between schemes.
+    courseCode: {
+        type: String,
+        trim: true,
+        maxlength: 20,
+        default: ''
+    },
     // Lower-cased, whitespace-collapsed subject. Used for grouping and filtering so
     // "DBMS", "dbms " and "Dbms" are one subject. Kept in sync by the hook below.
     subjectKey: {

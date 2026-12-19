@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../config/api';
 import { MATERIAL_TYPES, typeLabel, semesterLabel } from '../utils/materialMeta';
 import SubjectInput from '../components/SubjectInput';
+import { looksLikeAcronym, ACRONYM_MESSAGE } from '../utils/subject';
 
 const UploadMaterial = ({ currentUserId, programs }) => {
     const navigate = useNavigate();
@@ -12,6 +13,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [subject, setSubject] = useState('');
+    const [courseCode, setCourseCode] = useState('');
     const [type, setType] = useState('notes');
     const [subjectOptions, setSubjectOptions] = useState([]);
     const [file, setFile] = useState(null);
@@ -48,7 +50,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
 
     const missing = [
         !title.trim() && 'a title',
-        subject.trim().length < 2 && 'a subject',
+        (subject.trim().length < 2 || looksLikeAcronym(subject)) && 'a full subject name',
         !description.trim() && 'a description',
         !file && 'a file',
         !editableSemester && 'a semester',
@@ -61,6 +63,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
         else if (title.length > 100) errs.title = 'Max 100 characters allowed';
 
         if (!subject.trim()) errs.subject = 'Subject is required so others can find this';
+        else if (looksLikeAcronym(subject)) errs.subject = ACRONYM_MESSAGE;
         else if (subject.trim().length < 2) errs.subject = 'Subject must be at least 2 characters';
         else if (subject.length > 80) errs.subject = 'Max 80 characters allowed';
 
@@ -93,6 +96,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
         formData.append('title', title.trim());
         formData.append('description', description.trim());
         formData.append('subject', subject.trim());
+        formData.append('courseCode', courseCode.trim());
         formData.append('type', type);
         formData.append('file', file);
         formData.append('program', currentUser.program);
@@ -145,7 +149,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                     <div className="grid sm:grid-cols-[1fr_200px] gap-4">
                         <div>
                             <label htmlFor="subject" className="label">Subject<Req /></label>
-                            <SubjectInput id="subject" value={subject} onChange={setSubject} options={subjectOptions} invalid={!!errors.subject} placeholder="Subject name, as in your syllabus" />
+                            <SubjectInput id="subject" value={subject} onChange={setSubject} options={subjectOptions} invalid={!!errors.subject} placeholder="Full subject name, e.g. Database Management Systems" />
                             {field('subject')}
                         </div>
                         <div>
@@ -154,6 +158,12 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                                 {MATERIAL_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                             </select>
                         </div>
+                    </div>
+
+                    <div className="sm:max-w-[240px]">
+                        <label htmlFor="courseCode" className="label">Course code (optional)</label>
+                        <input id="courseCode" className="input" value={courseCode} maxLength={20} onChange={(e) => setCourseCode(e.target.value)} placeholder="e.g. CS301" />
+                        <p className="text-xs text-gray-500 mt-1.5">Only shown on the note and used in search. Notes are grouped by subject name.</p>
                     </div>
 
                     <div>
@@ -219,6 +229,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                         <div className="surface p-4">
                             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                                 <span className="font-medium text-gray-800 dark:text-gray-200">{subject.trim() || 'Subject'}</span>
+                                {courseCode.trim() && <span className="text-xs text-gray-500 dark:text-gray-400">{courseCode.trim()}</span>}
                                 <span className="tag">{typeLabel(type)}</span>
                                 <span>{currentUser.program} {currentUser.branch} · {editableSemester ? semesterLabel(editableSemester) : 'Semester'}</span>
                             </div>

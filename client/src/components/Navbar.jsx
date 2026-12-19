@@ -5,7 +5,7 @@ import api from "../config/api";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 
-export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notifications, role, setRole }) {
+export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notifications, role }) {
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const location = useLocation();
@@ -15,22 +15,8 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
 
     const hasUnseen = notifications?.some((n) => !n.seen);
 
-    useEffect(() => {
-        const checkAuth = async () => {
-            try {
-                const res = await api.get("/verify-token", { withCredentials: true });
-                if (res.status === 200 && res.data?.user) {
-                    setLoggedIn(true);
-                    setRole(res.data?.user.role);
-                } else {
-                    setLoggedIn(false);
-                }
-            } catch {
-                setLoggedIn(false);
-            }
-        };
-        checkAuth();
-    }, []);
+    // Login state comes from App, which checks it once. A second check here used to fire on every
+    // role change and logged people out whenever the server was briefly unreachable.
 
     useEffect(() => setIsOpen(false), [location.pathname]);
 

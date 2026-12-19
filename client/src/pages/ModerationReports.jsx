@@ -11,7 +11,7 @@ import useRuleTitles from "../utils/useRuleTitles.js";
 import { semesterLabel } from "../utils/materialMeta.js";
 dayjs.extend(relativeTime);
 
-const TABS = [["pending", "Pending"], ["accepted", "Accepted"], ["rejected", "Rejected"], ["all", "All"]];
+const TABS = [["pending", "Pending"], ["accepted", "Accepted"], ["rejected", "Rejected"], ["resolved", "Resolved"], ["all", "All"]];
 
 const Field = ({ label, children }) => (
     <div className="min-w-0">

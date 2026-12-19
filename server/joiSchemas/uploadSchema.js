@@ -1,5 +1,6 @@
 import Joi from "joi";
 import PROGRAMS from "../config/programs.js";
+import { looksLikeAcronym, ACRONYM_MESSAGE } from "../utils/subject.js";
 
 const uploadSchema = Joi.object({
     title: Joi.string().trim().max(100).required().messages({
@@ -12,12 +13,19 @@ const uploadSchema = Joi.object({
         "string.max": "Description must be under 500 characters"
     }),
 
-    subject: Joi.string().trim().min(2).max(80).pattern(/[\p{L}\p{N}]/u).required().messages({
+    subject: Joi.string().trim().min(2).max(80).pattern(/[\p{L}\p{N}]/u).required()
+        .custom((value, helpers) => (looksLikeAcronym(value) ? helpers.message(ACRONYM_MESSAGE) : value))
+        .messages({
         "string.empty": "Subject is required",
         "any.required": "Subject is required",
         "string.min": "Subject must be at least 2 characters",
         "string.max": "Subject must be under 80 characters",
         "string.pattern.base": "Subject must contain letters or numbers"
+    }),
+
+    // Optional, shown next to the subject. Never used for grouping.
+    courseCode: Joi.string().trim().max(20).allow("").default("").messages({
+        "string.max": "Course code must be under 20 characters"
     }),
 
     type: Joi.string().valid("notes", "pyq", "syllabus", "assignment", "other").default("notes").messages({

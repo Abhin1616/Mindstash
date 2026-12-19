@@ -56,7 +56,7 @@ const reportSchema = new mongoose.Schema({
     }],
     status: {
         type: String,
-        enum: ['pending', 'accepted', 'rejected'],
+        enum: ['pending', 'accepted', 'rejected', 'resolved'],
         default: 'pending'
     },
     reviewedBy: {

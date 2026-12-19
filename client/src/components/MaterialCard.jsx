@@ -35,6 +35,7 @@ const MaterialCard = ({
         branch,
         semester,
         subject,
+        courseCode,
         type,
         createdAt,
         uploadedBy,
@@ -101,6 +102,7 @@ const MaterialCard = ({
                 {/* Meta line */}
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                     {subject && <span className="font-semibold text-gray-900 dark:text-gray-100">{subject}</span>}
+                    {subject && courseCode && <span className="text-xs text-gray-500 dark:text-gray-400">{courseCode}</span>}
                     <span className="tag">{typeLabel(type)}</span>
                     <span>{program} {branch} · {semesterLabel(semester)}</span>
                     <span className="text-xs uppercase text-gray-400">{fileType}</span>

@@ -13,6 +13,7 @@ import { storage } from "./cloudinary/index.js";
 import PROGRAMS from "./config/programs.js";
 import { globalLimiter } from "./utils/rateLimiters.js";
 import backfillSubjectKeys from "./utils/backfillSubjects.js";
+import { resolveOrphanReports } from "./utils/resolveReports.js";
 import MAX_MATERIAL_FILE_SIZE from "./config/materialFileSize.js";
 
 
@@ -127,6 +128,12 @@ mongoose
             if (fixed) console.log(`Updated subject keys on ${fixed} older uploads`);
         } catch (err) {
             console.error("Subject key backfill failed (safe to ignore, retried on next start):", err.message);
+        }
+        try {
+            const closed = await resolveOrphanReports();
+            if (closed) console.log(`Closed ${closed} pending reports whose note was already deleted`);
+        } catch (err) {
+            console.error("Orphan report cleanup failed (safe to ignore, retried on next start):", err.message);
         }
         app.listen(PORT, () => console.log(`🚀 Server running at PORT ${PORT}`));
     })

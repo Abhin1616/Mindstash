@@ -4,11 +4,13 @@ import toast from '../utils/toast';
 import api from "../config/api";
 import { MATERIAL_TYPES } from "../utils/materialMeta";
 import SubjectInput from "./SubjectInput";
+import { looksLikeAcronym, ACRONYM_MESSAGE } from "../utils/subject";
 
 export default function EditMaterialModal({ material, onClose, onSaved }) {
     const [form, setForm] = useState({
         title: material.title || "",
         subject: material.subject || "",
+        courseCode: material.courseCode || "",
         type: material.type || "notes",
         description: material.description || "",
     });
@@ -33,6 +35,7 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
     const submit = async (e) => {
         e.preventDefault();
         if (!form.title.trim()) return setError("Title is required");
+        if (looksLikeAcronym(form.subject)) return setError(ACRONYM_MESSAGE);
         if (form.subject.trim() && form.subject.trim().length < 2) return setError("Subject must be at least 2 characters");
         setSaving(true); setError("");
         try {
@@ -57,7 +60,7 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
                 <div className="grid grid-cols-[1fr_150px] gap-3">
                     <div>
                         <label className="label" htmlFor="em-subject">Subject</label>
-                        <SubjectInput id="em-subject" value={form.subject} onChange={(v) => setForm((f) => ({ ...f, subject: v }))} options={options} placeholder="Subject name" />
+                        <SubjectInput id="em-subject" value={form.subject} onChange={(v) => setForm((f) => ({ ...f, subject: v }))} options={options} placeholder="Full subject name, e.g. Database Management Systems" />
                     </div>
                     <div>
                         <label className="label" htmlFor="em-type">Type</label>
@@ -65,6 +68,10 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
                             {MATERIAL_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                         </select>
                     </div>
+                </div>
+                <div>
+                    <label className="label" htmlFor="em-code">Course code (optional)</label>
+                    <input id="em-code" className="input" maxLength={20} value={form.courseCode} onChange={set("courseCode")} placeholder="e.g. CS301" />
                 </div>
                 <div>
                     <label className="label" htmlFor="em-desc">Description</label>
