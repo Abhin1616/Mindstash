@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 
 // A quiet "..." menu. Destructive items stay neutral until hovered so nothing looks alarming at rest.
 export default function OverflowMenu({ items, label = "More actions", align = "right", className = "" }) {
     const [open, setOpen] = useState(false);
+    const [side, setSide] = useState(align);
     const ref = useRef(null);
     const visible = items.filter(Boolean);
 
@@ -15,6 +16,19 @@ export default function OverflowMenu({ items, label = "More actions", align = "r
         document.addEventListener("keydown", onKey);
         return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
     }, [open]);
+
+    // The menu is 13rem wide. On a phone the "..." button can sit at the left edge of the screen,
+    // so open the menu toward the side that actually has room.
+    useLayoutEffect(() => {
+        if (!open || !ref.current) return;
+        const MENU = 208, MARGIN = 8;
+        const r = ref.current.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        const fitsRight = r.right - MENU >= MARGIN;        // menu grows leftwards from the button's right edge
+        const fitsLeft = r.left + MENU <= vw - MARGIN;     // menu grows rightwards from the button's left edge
+        if (align === "right") setSide(fitsRight || !fitsLeft ? "right" : "left");
+        else setSide(fitsLeft || !fitsRight ? "left" : "right");
+    }, [open, align]);
 
     if (visible.length === 0) return null;
 
@@ -32,7 +46,7 @@ export default function OverflowMenu({ items, label = "More actions", align = "r
                 <MoreHorizontal size={18} />
             </button>
             {open && (
-                <div role="menu" className={`absolute z-30 mt-1 w-52 surface !shadow-lg p-1 ${align === "right" ? "right-0" : "left-0"}`}>
+                <div role="menu" className={`absolute z-30 mt-1 w-52 surface !shadow-lg p-1 ${side === "right" ? "right-0" : "left-0"}`}>
                     {visible.map(({ label: text, icon: Icon, onClick, danger, divider }, i) => (
                         <div key={i}>
                             {divider && <div className="my-1 border-t border-gray-200 dark:border-white/10" />}

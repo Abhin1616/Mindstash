@@ -43,7 +43,7 @@ export default function Landing({ setFilters, loggedIn }) {
     return (
         <div className="max-w-6xl mx-auto">
             {/* Hero */}
-            <section className="grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center pt-10 pb-14 sm:pt-16 sm:pb-20">
+            <section className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center pt-10 pb-14 sm:pt-16 sm:pb-20">
                 <div>
                     <p className="inline-flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-white/10 rounded-full pl-2 pr-3 py-1 bg-white dark:bg-gray-900">
                         <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> Free, and built by students
@@ -61,7 +61,7 @@ export default function Landing({ setFilters, loggedIn }) {
                             <input
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search by subject or topic"
+                                placeholder="Search subject or topic"
                                 aria-label="Search notes"
                                 className="input !py-2.5 !pl-10 !text-base"
                             />
@@ -102,14 +102,14 @@ export default function Landing({ setFilters, loggedIn }) {
                         {recent?.map((m) => (
                             <li key={m._id} className="border-b border-gray-100 dark:border-white/5 last:border-0">
                                 <Link to={`/material/${m._id}`} className="block px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-white/5 transition">
-                                    <span className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                                        <span className="font-medium text-gray-700 dark:text-gray-200">{m.subject || m.program + " " + m.branch}</span>
-                                        <span className="tag">{typeLabel(m.type)}</span>
-                                        <span>{semesterLabel(m.semester)}</span>
-                                    </span>
-                                    <span className="mt-1 flex items-baseline justify-between gap-3">
-                                        <span className="font-medium truncate">{m.title}</span>
+                                    <span className="flex items-baseline justify-between gap-3">
+                                        <span className="font-medium truncate min-w-0">{m.title}</span>
                                         <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0">{dayjs(m.createdAt).fromNow()}</span>
+                                    </span>
+                                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                                        <span className="font-medium text-gray-700 dark:text-gray-200 truncate max-w-full">{m.subject || m.program + " " + m.branch}</span>
+                                        <span className="tag">{typeLabel(m.type)}</span>
+                                        <span className="whitespace-nowrap">{semesterLabel(m.semester)}</span>
                                     </span>
                                 </Link>
                             </li>
@@ -131,7 +131,7 @@ export default function Landing({ setFilters, loggedIn }) {
             </section>
 
             {/* Study mode showcase */}
-            <section className="grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-16 items-center py-16 sm:py-20">
+            <section className="grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-16 items-center py-16 sm:py-20">
                 <div>
                     <p className="eyebrow">Study mode</p>
                     <h2 className="mt-2 text-2xl sm:text-3xl font-semibold">Read the note. Study it in the same window.</h2>
@@ -208,7 +208,7 @@ export default function Landing({ setFilters, loggedIn }) {
             </section>
 
             {/* About the project */}
-            <section className="py-16 sm:py-20 grid lg:grid-cols-[1fr_1.2fr] gap-10 lg:gap-16">
+            <section className="py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-10 lg:gap-16">
                 <div>
                     <p className="eyebrow">About the project</p>
                     <h2 className="mt-2 text-2xl sm:text-3xl font-semibold">A full-stack project, built to be used.</h2>
@@ -241,7 +241,7 @@ export default function Landing({ setFilters, loggedIn }) {
                     <h2 className="text-xl sm:text-2xl font-semibold">Got notes that helped you?</h2>
                     <p className="mt-1 text-gray-600 dark:text-gray-400">Upload them in under a minute and help the next batch.</p>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex flex-col sm:flex-row gap-2 shrink-0 [&>a]:justify-center">
                     <Link to={loggedIn ? "/upload-material" : "/auth"} className="btn-primary"><Upload size={16} /> {loggedIn ? "Upload notes" : "Log in to upload"}</Link>
                     <Link to="/browse" className="btn-secondary">Browse notes</Link>
                 </div>

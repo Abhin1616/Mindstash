@@ -162,6 +162,7 @@ const App = () => {
       toast.success("You have been logged out")
     } catch (err) {
       console.error('Logout failed:', err);
+      toast.error("Could not log out. Please try again.");
     }
   };
 

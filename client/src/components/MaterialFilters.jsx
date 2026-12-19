@@ -84,7 +84,7 @@ export default function MaterialFilters({ filters, setFilters, programs = [] }) 
                     <div className="space-y-0.5">
                         {filters.subject && !visibleSubjects.some((s) => s.name.toLowerCase() === filters.subject.toLowerCase()) && (
                             <button type="button" className={row(true)} aria-pressed onClick={() => setFilters((f) => ({ ...f, subject: "" }))}>
-                                <span className="truncate">{filters.subject}</span>
+                                <span className="truncate min-w-0">{filters.subject}</span>
                                 <span className="text-xs opacity-70">Clear</span>
                             </button>
                         )}
@@ -98,7 +98,7 @@ export default function MaterialFilters({ filters, setFilters, programs = [] }) 
                                     aria-pressed={active}
                                     onClick={() => setFilters((f) => ({ ...f, subject: active ? "" : s.name }))}
                                 >
-                                    <span className="truncate">{s.name}</span>
+                                    <span className="truncate min-w-0" title={s.name}>{s.name}</span>
                                     <span className={`text-xs tabular-nums ${active ? "opacity-70" : "text-gray-400"}`}>{s.count}</span>
                                 </button>
                             );

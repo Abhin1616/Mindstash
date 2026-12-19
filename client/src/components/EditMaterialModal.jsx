@@ -57,7 +57,7 @@ export default function EditMaterialModal({ material, onClose, onSaved }) {
                     <label className="label" htmlFor="em-title">Title</label>
                     <input id="em-title" className="input" maxLength={100} value={form.title} onChange={set("title")} />
                 </div>
-                <div className="grid grid-cols-[1fr_150px] gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
                     <div>
                         <label className="label" htmlFor="em-subject">Subject</label>
                         <SubjectInput id="em-subject" value={form.subject} onChange={(v) => setForm((f) => ({ ...f, subject: v }))} options={options} placeholder="Full subject name, e.g. Database Management Systems" />

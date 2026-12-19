@@ -78,9 +78,9 @@ const ModerationReports = () => {
             <BackLink to="/moderation">Moderation</BackLink>
             <PageHeader title="Reports" subtitle="Review what students have flagged. Accepting a report removes the note." />
 
-            <div className="inline-flex rounded-lg border border-gray-200 dark:border-white/10 p-0.5 mb-5">
+            <div className="flex max-w-full overflow-x-auto rounded-lg border border-gray-200 dark:border-white/10 p-0.5 mb-5 sm:inline-flex">
                 {TABS.map(([v, l]) => (
-                    <button type="button" key={v} onClick={() => setStatusFilter(v)} className={`px-3.5 py-1.5 text-sm rounded-md transition ${statusFilter === v ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"}`}>{l}</button>
+                    <button type="button" key={v} onClick={() => setStatusFilter(v)} className={`px-3 sm:px-3.5 py-1.5 text-sm rounded-md transition shrink-0 ${statusFilter === v ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"}`}>{l}</button>
                 ))}
             </div>
 
@@ -152,7 +152,7 @@ const ModerationReports = () => {
                                                 <button className="btn-ghost" onClick={() => setConfirmAccept(null)}>Cancel</button>
                                             </div>
                                         ) : (
-                                            <div className="flex gap-2">
+                                            <div className="flex flex-col-reverse sm:flex-row gap-2 [&>button]:justify-center">
                                                 <button disabled={handlingId === r._id} className="btn-secondary" onClick={() => handleReport(r._id, "reject")}>Dismiss report</button>
                                                 <button disabled={handlingId === r._id} className="btn-primary" onClick={() => setConfirmAccept(r._id)}>Accept and remove note…</button>
                                             </div>

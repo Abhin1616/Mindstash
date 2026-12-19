@@ -66,7 +66,9 @@ export default function Navbar({ handleLogout, setLoggedIn, loggedIn, notificati
             : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5"
         }`;
 
-    const logout = () => { handleLogout(); setLoggedIn(false); setIsOpen(false); setMenuOpen(false); };
+    // App flips the login state once the server has confirmed the logout. Doing it here first made the
+    // app re-check the (still valid) login and briefly show the profile again.
+    const logout = () => { handleLogout(); setIsOpen(false); setMenuOpen(false); };
 
     const bell = !loggedIn ? null : (
         <Link

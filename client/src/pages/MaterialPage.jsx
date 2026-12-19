@@ -140,15 +140,15 @@ export default function MaterialPage({ currentUserId, role }) {
                     {m.description && <p className="mt-2 text-sm text-gray-700 dark:text-gray-300 leading-relaxed break-words max-w-3xl">{m.description}</p>}
                 </div>
 
-                <div className="flex flex-wrap gap-2 shrink-0">
-                    <button onClick={download} className="btn-primary"><Download size={16} /> Download</button>
+                <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                    <button onClick={download} className="btn-primary flex-1 justify-center lg:flex-none"><Download size={16} /> Download</button>
                     <button onClick={toggleUpvote} aria-pressed={!!upvoted} className={`${quiet} ${upvoted ? "!bg-indigo-600 !text-white !border-indigo-600" : ""}`} title="Upvote">
                         <ThumbsUp size={15} /> {m.upvotes?.length || 0}
                     </button>
-                    <button onClick={toggleSave} aria-pressed={saved} className={quiet}>
-                        <Bookmark size={15} className={saved ? "fill-current text-indigo-600 dark:text-indigo-400" : ""} /> {saved ? "Saved" : "Save"}
+                    <button onClick={toggleSave} aria-pressed={saved} aria-label={saved ? "Saved" : "Save"} title={saved ? "Saved" : "Save"} className={quiet}>
+                        <Bookmark size={15} className={saved ? "fill-current text-indigo-600 dark:text-indigo-400" : ""} /> <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
                     </button>
-                    <button onClick={share} className={quiet} title="Share"><Share2 size={15} /></button>
+                    <button onClick={share} className={quiet} title="Share" aria-label="Share"><Share2 size={15} /></button>
                     <OverflowMenu
                         items={[
                             canEdit && { label: "Edit details", icon: Pencil, onClick: () => setEditing(true) },
@@ -168,7 +168,7 @@ export default function MaterialPage({ currentUserId, role }) {
                 ))}
             </div>
 
-            <div className="grid lg:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">
                 <div className={pane === "note" ? "" : "hidden lg:block"}>
                     <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 overflow-hidden relative">
                         {!viewerLoaded && <div className="absolute inset-0 skeleton rounded-none" aria-hidden />}

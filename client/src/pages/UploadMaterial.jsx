@@ -138,7 +138,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
 
             <p className="mb-4 -mt-3 text-xs text-gray-500"><span className="text-red-600 dark:text-red-400">*</span> Required</p>
 
-            <form onSubmit={handleSubmit} noValidate className="grid lg:grid-cols-[1fr_320px] gap-8 items-start">
+            <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 items-start">
                 <div className="surface p-5 sm:p-6 space-y-5">
                     <div>
                         <label htmlFor="title" className="label">Title<Req /></label>
@@ -146,7 +146,7 @@ const UploadMaterial = ({ currentUserId, programs }) => {
                         {field('title')}
                     </div>
 
-                    <div className="grid sm:grid-cols-[1fr_200px] gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-4">
                         <div>
                             <label htmlFor="subject" className="label">Subject<Req /></label>
                             <SubjectInput id="subject" value={subject} onChange={setSubject} options={subjectOptions} invalid={!!errors.subject} placeholder="Full subject name, e.g. Database Management Systems" />

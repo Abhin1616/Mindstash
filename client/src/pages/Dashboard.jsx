@@ -174,8 +174,8 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     }, [loading, hasMore, materialList]);
 
     return (
-        <div className="max-w-6xl mx-auto pt-6 grid lg:grid-cols-[230px_1fr] gap-6 lg:gap-10 items-start">
-            <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+        <div className="max-w-6xl mx-auto pt-6 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6 lg:gap-10 items-start">
+            <aside className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
                 <details className="lg:hidden surface" >
                     <summary className="px-4 py-2.5 text-sm font-medium cursor-pointer flex items-center gap-2"><SlidersHorizontal size={16} /> Filters{filtersActive ? ' (on)' : ''}</summary>
                     <div className="p-4 pt-1"><MaterialFilters filters={filters} setFilters={setFilters} programs={programs} /></div>
@@ -188,7 +188,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
                 <input
                     type="search"
-                    placeholder="Search by subject, course code or title"
+                    placeholder="Search subject, code or title"
                     aria-label="Search materials"
                     value={filters.search}
                     onChange={handleSearchChange}
