@@ -42,7 +42,7 @@ const uploadSchema = Joi.object({
         "string.empty": "Branch is required"
     }),
 
-    semester: Joi.number().min(1).required().custom((value, helpers) => {
+    semester: Joi.number().integer().min(1).required().custom((value, helpers) => {
         const { program, branch } = helpers?.state?.ancestors?.[0];
 
         if (!program || !branch) {

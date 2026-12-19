@@ -2,7 +2,7 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import dotenv from "dotenv";
 import User from "../models/User.js";
-import cleanName from "../utils/cleanName.js";
+import safeGoogleName from "../utils/safeGoogleName.js";
 
 if (process.env.NODE_ENV !== "production") {
     dotenv.config();
@@ -36,7 +36,7 @@ passport.use(
 
                 // ✅ First-time Google login
                 const newUser = new User({
-                    name: cleanName(profile.displayName),
+                    name: safeGoogleName(profile.displayName, email),
                     email,
                     profileCompleted: false,
                 });

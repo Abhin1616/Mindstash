@@ -50,6 +50,14 @@ app.use(cors({
     origin: allowedOrigins,
     credentials: true
 }))
+// The login cookie is SameSite=None, so another website could make a visitor's browser submit a
+// form to this API. Browsers always send an Origin header on such requests; refuse unknown ones.
+app.use((req, res, next) => {
+    if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+    const origin = req.headers.origin;
+    if (origin && !allowedOrigins.includes(origin)) return res.status(403).json({ error: "Request not allowed from this site" });
+    next();
+});
 app.set("trust proxy", 1);
 
 app.use(cookieParser());
@@ -102,7 +110,7 @@ app.use((err, req, res, next) => {
     if (err.name === "MulterError") {
         return res.status(400).json({ error: "File upload failed", message: err.message });
     }
-    if (err.message === "Unsupported file type") {
+    if (typeof err.message === "string" && err.message.startsWith("Unsupported file type")) {
         return res.status(400).json({ error: "File upload failed", message: "Only pdf/image files allowed." });
     }
 

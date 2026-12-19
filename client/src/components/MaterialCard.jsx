@@ -43,7 +43,7 @@ const MaterialCard = ({
         _id,
     } = material;
     const isConfirming = confirmingDeleteId === _id;
-    const isUploader = currentUserId === uploadedBy._id;
+    const isUploader = !!uploadedBy && currentUserId === uploadedBy._id;
     const hasUpvoted = upvotes.includes(currentUserId);
     const [isLocked, setIsLocked] = useState(false);
     const [showEmail, setShowEmail] = useState(false);

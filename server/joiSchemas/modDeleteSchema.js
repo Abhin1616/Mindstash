@@ -15,6 +15,6 @@ const modDeleteSchema = Joi.object({
             "array.min": "At least one broken rule must be selected",
             "any.required": "Broken rules are required"
         })
-});
+}).required();
 
 export default modDeleteSchema;

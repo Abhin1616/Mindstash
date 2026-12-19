@@ -99,7 +99,8 @@ export const deleteMaterial = async (req, res) => {
 
     const result = await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
 
-    if (result.result !== 'ok') {
+    // "not found" means the file is already gone from Cloudinary; the note must still be deletable.
+    if (result.result !== 'ok' && result.result !== 'not found') {
         return res.status(500).json({
             error: "Failed to delete file from Cloudinary. Database unchanged.",
             cloudinaryResponse: result,
@@ -140,7 +141,7 @@ export const updateMaterial = async (req, res) => {
     const material = await Material.findById(req.params.id);
     if (!material) return res.status(404).json({ error: "Material not found" });
     const isOwner = String(material.uploadedBy) === String(req.user.id);
-    if (!isOwner && req.user.role !== "moderator") {
+    if (!isOwner && req.dbUser?.role !== "moderator") {
         return res.status(403).json({ error: "You can only edit your own uploads" });
     }
 
@@ -482,14 +483,12 @@ export const toggleSave = async (req, res) => {
     if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: "Material not found" });
     if (!(await Material.exists({ _id: id }))) return res.status(404).json({ error: "Material not found" });
 
-    const user = await UserModel.findById(req.user.id).select("saved");
-    if (!user) return res.status(404).json({ error: "User not found" });
-
-    const already = user.saved.some(m => m.toString() === id);
-    if (already) user.saved.pull(id);
-    else user.saved.push(id);
-    await user.save({ validateModifiedOnly: true });
-    res.json({ saved: !already });
+    // Two atomic updates instead of load -> edit -> save, so a double-click cannot save a note twice.
+    const removed = await UserModel.updateOne({ _id: req.user.id, saved: id }, { $pull: { saved: id } });
+    if (removed.modifiedCount) return res.json({ saved: false });
+    const added = await UserModel.updateOne({ _id: req.user.id }, { $addToSet: { saved: id } });
+    if (!added.matchedCount) return res.status(404).json({ error: "User not found" });
+    res.json({ saved: true });
 };
 
 export const getSavedIds = async (req, res) => {

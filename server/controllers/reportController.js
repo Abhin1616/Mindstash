@@ -75,13 +75,20 @@ export const submitReport = async (req, res) => {
         }
     };
 
-    const newReport = await Report.create({
-        material: materialId,
-        materialSnapshot,
-        reportedBy: req.user.id,
-        reason,
-        brokenRules
-    });
+    let newReport;
+    try {
+        newReport = await Report.create({
+            material: materialId,
+            materialSnapshot,
+            reportedBy: req.user.id,
+            reason,
+            brokenRules
+        });
+    } catch (err) {
+        // Two quick clicks: the unique index rejects the second one.
+        if (err.code === 11000) return res.status(400).json({ error: "You have already reported this material." });
+        throw err;
+    }
 
     res.status(201).json({ message: "Report submitted successfully", report: newReport });
 };

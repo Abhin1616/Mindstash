@@ -58,7 +58,6 @@ const ReportMaterial = ({ materialId, onClose }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
-        setSuccess(false);
         const validationErrors = validate();
         setFieldErrors(validationErrors);
 

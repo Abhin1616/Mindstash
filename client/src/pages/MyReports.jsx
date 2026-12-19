@@ -17,7 +17,7 @@ const MyReports = () => {
         const fetchAll = async () => {
             try {
                 const [rulesRes, reportsRes] = await Promise.all([
-                    api.get("/rules"),
+                    api.get("/rules").catch(() => ({ data: [] })),
                     api.get("/reports/myreports", { withCredentials: true })
                 ]);
                 setRules(rulesRes.data);
@@ -33,7 +33,7 @@ const MyReports = () => {
     }, []);
 
     const getBrokenRuleDetails = (brokenRuleIds) => {
-        return rules.filter(rule => brokenRuleIds.includes(rule.id));
+        return rules.filter(rule => (brokenRuleIds || []).includes(rule.id));
     };
 
     if (loading) {

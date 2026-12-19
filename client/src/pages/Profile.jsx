@@ -23,7 +23,7 @@ const Profile = ({ programs }) => {
                     name: res.data.name,
                     program: res.data.program,
                     branch: res.data.branch,
-                    semester: res.data.semester.toString(),
+                    semester: res.data.semester?.toString() ?? '',
                 });
             })
             .catch(() => toast.error('Could not load your profile. Please refresh.'));

@@ -8,12 +8,22 @@ export const completeProfile = async (req, res) => {
         return res.status(400).json({ error: "Request body cannot be empty" });
     }
     const { program, branch, semester } = req.body;
-    const { userId } = req.query;
     const { valid, error } = validate(completeProfileSchema, { program, branch, semester });
     if (!valid) return res.status(400).json({ error });
 
-    if (!userId) {
-        return res.status(400).json({ error: "User ID is required" });
+    if (!process.env.JWT_SECRET) {
+        console.error("JWT_SECRET is missing or empty in server/.env (a '#' in the value cuts it off)");
+        return res.status(500).json({ error: "Server is misconfigured: JWT_SECRET is not set" });
+    }
+    // The id comes from the signed cookie set after Google sign-in, so nobody can finish
+    // (and log in as) someone else's half-created account by guessing an id.
+    let userId;
+    try {
+        const signup = jwt.verify(req.cookies?.profile_token || "", process.env.JWT_SECRET);
+        if (signup.purpose !== "complete-profile") throw new Error("wrong token");
+        userId = signup.id;
+    } catch {
+        return res.status(401).json({ error: "Your sign-up session expired. Please sign in with Google again." });
     }
 
     const user = await User.findById(userId);
@@ -30,10 +40,6 @@ export const completeProfile = async (req, res) => {
     user.profileCompleted = true;
 
     await user.save();
-    if (!process.env.JWT_SECRET) {
-        console.error("JWT_SECRET is missing or empty in server/.env (a '#' in the value cuts it off)");
-        return res.status(500).json({ error: "Server is misconfigured: JWT_SECRET is not set" });
-    }
     const token = jwt.sign(
         { id: user._id, email: user.email },
         process.env.JWT_SECRET,
@@ -46,5 +52,6 @@ export const completeProfile = async (req, res) => {
         sameSite: "None",
         maxAge: 7 * 24 * 60 * 60 * 1000,
     });
+    res.clearCookie("profile_token", { httpOnly: true, secure: true, sameSite: "None" });
     res.status(200).json({ message: "Profile completed successfully" });
 };

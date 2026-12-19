@@ -10,7 +10,7 @@ import toast from '../utils/toast';
 const MyUploads = ({ currentUserId }) => {
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(true);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [materialList, setMaterialList] = useState([]);
     const [previewMaterial, setPreviewMaterial] = useState(null);
     const [editingMaterial, setEditingMaterial] = useState(null);

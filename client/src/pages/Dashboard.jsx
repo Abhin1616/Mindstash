@@ -147,7 +147,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
                 console.error(err);
                 if (activeQueryRef.current === query) setLoadError(true);
             } finally {
-                setLoading(false);
+                if (activeQueryRef.current === query) setLoading(false);
             }
         };
 
@@ -157,10 +157,11 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
     useEffect(() => {
         if (loading || !hasMore || !lastMaterialRef.current) return;
 
+        let turnTimer;
         const observer = new IntersectionObserver(
             entries => {
                 if (entries[0].isIntersecting) {
-                    setTimeout(() => {
+                    turnTimer = setTimeout(() => {
                         setPage(prev => prev + 1);
                     }, 250);
                 }
@@ -169,7 +170,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
         );
 
         observer.observe(lastMaterialRef.current);
-        return () => observer.disconnect();
+        return () => { observer.disconnect(); clearTimeout(turnTimer); };
     }, [loading, hasMore, materialList]);
 
     return (

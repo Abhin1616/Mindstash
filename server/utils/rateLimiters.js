@@ -15,6 +15,7 @@ export const authLimiter = rateLimit({
     ...base,
     windowMs: 15 * 60 * 1000,
     limit: 20,
+    skipSuccessfulRequests: true, // students sharing one campus network should not lock each other out
     message: { error: "Too many attempts. Try again in a few minutes." },
 });
 

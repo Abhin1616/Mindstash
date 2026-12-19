@@ -52,7 +52,7 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId, loggedIn, handleLog
 
         if (!formData.email.trim()) {
             errs.email = 'Email is required';
-        } else if (!/^[\w-.]+@([\w-]+\.)+[\w-]{2,8}$/.test(formData.email)) {
+        } else if (!/^[\w-.]+@([\w-]+\.)+[\w-]{2,8}$/.test(formData.email.trim())) {
             errs.email = 'Invalid email format';
         }
 
@@ -88,7 +88,7 @@ const AuthPage = ({ programs, setLoggedIn, setCurrentUserId, loggedIn, handleLog
         const endpoint = isLogin ? '/login' : '/register';
 
         try {
-            const { data } = await api.post(endpoint, formData, { withCredentials: true });
+            const { data } = await api.post(endpoint, { ...formData, email: formData.email.trim() }, { withCredentials: true });
             setLoggedIn(true);
             setCurrentUserId(data.userId);
             toast.success(data.message);

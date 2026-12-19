@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Eye, Flag, X } from "lucide-react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -30,16 +30,19 @@ const ModerationReports = () => {
     const [previewMaterial, setPreviewMaterial] = useState(null);
     const ruleTitle = useRuleTitles();
 
+    const latestRequest = useRef(0);
     const fetchReports = async () => {
+        const mine = ++latestRequest.current;
         setLoading(true);
         try {
             const { data } = await api.get(`/reports/moderation?status=${statusFilter}`, { withCredentials: true });
+            if (mine !== latestRequest.current) return; // a newer tab was clicked meanwhile
             setReports(data);
         } catch (err) {
             console.error("Error fetching reports:", err);
             toast.error("Could not load reports");
         } finally {
-            setLoading(false);
+            if (mine === latestRequest.current) setLoading(false);
         }
     };
 

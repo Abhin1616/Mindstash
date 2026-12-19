@@ -121,6 +121,7 @@ const App = () => {
         setLoggedIn(false);
         setCurrentUserId(null);
         setRole(null);
+        setNotifications([]);
         navigate("/auth");
       };
 
@@ -132,8 +133,9 @@ const App = () => {
 
 
   useEffect(() => {
-    if (serverWaking) return;
+    if (serverWaking || !loggedIn) return;
     const interval = setInterval(async () => {
+      if (document.hidden) return;
       try {
         const res = await api.get("/verify-token", { withCredentials: true });
         if (res.data?.user?.isBanned) {
@@ -145,7 +147,7 @@ const App = () => {
     }, 60000);
 
   return () => clearInterval(interval);
-  }, [serverWaking]);
+  }, [serverWaking, loggedIn]);
 
 
   const handleLogout = async () => {
@@ -155,6 +157,7 @@ const App = () => {
       setRole(null);
       setLoggedIn(false);
       setCurrentUserId(null);
+      setNotifications([]);
       navigate('/', { replace: true });
       toast.success("You have been logged out")
     } catch (err) {
@@ -199,6 +202,7 @@ const App = () => {
 
   // Pages that need an account wait for the auth check, then send visitors to log in.
   const requireLogin = (page) => (!authChecked ? null : loggedIn ? page : <Navigate to="/auth" replace />);
+  const requireModerator = (page) => (!authChecked ? null : loggedIn && role === 'moderator' ? page : <Navigate to="/" replace />);
   // The assistant fills the screen, so a footer would only push it off the page.
   const hideFooter = pathname === '/chat' || pathname === '/ask-ai';
 
@@ -223,13 +227,13 @@ const App = () => {
           <Route path="/browse" element={browse} />
           <Route path="/about" element={<Landing setFilters={setFilters} loggedIn={loggedIn} />} />
           <Route path="/material/:id" element={<MaterialPage currentUserId={currentUserId} role={role} />} />
-          <Route path="/saved" element={<Saved />} />
+          <Route path="/saved" element={requireLogin(<Saved />)} />
           <Route path="/google-auth-success" element={<GoogleAuthSuccess />} />
-          <Route path="/uploads" element={<MyUploads currentUserId={currentUserId} />} />
+          <Route path="/uploads" element={requireLogin(<MyUploads currentUserId={currentUserId} />)} />
           <Route path="/community-guidelines" element={<Rules />} />
-          <Route path="/reports" element={<MyReports />} />
-          <Route path="/profile" element={<Profile programs={programs} />} />
-          <Route path="/upload-material" element={<UploadMaterial currentUserId={currentUserId} programs={programs} />} />
+          <Route path="/reports" element={requireLogin(<MyReports />)} />
+          <Route path="/profile" element={requireLogin(<Profile programs={programs} />)} />
+          <Route path="/upload-material" element={requireLogin(<UploadMaterial currentUserId={currentUserId} programs={programs} />)} />
           <Route path="/chat" element={requireLogin(<Chat />)} />
           {notifications && (
             <Route
@@ -259,9 +263,9 @@ const App = () => {
               />
             }
           />
-          <Route path="/moderation" element={<ModDashboard />} />
-          <Route path="/user-moderation" element={<ModerationUsers />} />
-          <Route path="/report-moderation" element={<ModerationReports />} />
+          <Route path="/moderation" element={requireModerator(<ModDashboard />)} />
+          <Route path="/user-moderation" element={requireModerator(<ModerationUsers />)} />
+          <Route path="/report-moderation" element={requireModerator(<ModerationReports />)} />
           <Route path="/ask-ai" element={<Navigate to="/chat" replace />} />
         </Routes>
       </main>

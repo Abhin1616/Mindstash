@@ -9,7 +9,9 @@ const notificationSchema = new mongoose.Schema({
     message: {
         type: String,
         required: true,
-        maxlength: 300
+        maxlength: 300,
+        // A long title plus several broken rules can pass 300 characters; cut instead of failing.
+        set: (v) => (typeof v === "string" && v.length > 300 ? `${v.slice(0, 297)}...` : v)
     },
     seen: {
         type: Boolean,

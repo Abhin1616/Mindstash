@@ -15,6 +15,18 @@ export const handleGoogleRedirect = (req, res) => {
 
     if (!user.profileCompleted) {
         res.clearCookie("acc_token");
+        // Proves who is finishing sign-up. /complete-profile reads this, never a user id from the URL.
+        const signupToken = jwt.sign(
+            { id: user._id, purpose: "complete-profile" },
+            process.env.JWT_SECRET,
+            { expiresIn: "30m" }
+        );
+        res.cookie("profile_token", signupToken, {
+            httpOnly: true,
+            secure: true,
+            sameSite: "None",
+            maxAge: 30 * 60 * 1000,
+        });
     } else {
         const token = jwt.sign(
             { id: user._id, email: user.email, role: user.role },
