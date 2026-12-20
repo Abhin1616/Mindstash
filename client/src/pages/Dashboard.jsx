@@ -175,7 +175,7 @@ const Dashboard = ({ programs, filters, setFilters, toggleSort, sortByRecent, cu
 
     return (
         <div className="max-w-6xl mx-auto pt-6 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6 lg:gap-10 items-start">
-            <aside className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+            <aside className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
                 <details className="lg:hidden surface" >
                     <summary className="px-4 py-2.5 text-sm font-medium cursor-pointer flex items-center gap-2"><SlidersHorizontal size={16} /> Filters{filtersActive ? ' (on)' : ''}</summary>
                     <div className="p-4 pt-1"><MaterialFilters filters={filters} setFilters={setFilters} programs={programs} /></div>

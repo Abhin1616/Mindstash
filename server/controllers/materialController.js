@@ -1,6 +1,6 @@
 import Joi from "joi";
 import Material from "../models/Material.js";
-import { escapeRegex } from "../utils/escapeRegex.js";
+import { buildSearchFilter } from "../utils/searchFilter.js";
 import UserModel from "../models/User.js";
 import { cloudinary } from "../cloudinary/index.js";
 import validate from "../utils/validate.js";
@@ -238,15 +238,8 @@ export const getMaterials = async (req, res) => {
     }
 
     // Search logic
-    if (typeof search === "string" && search.trim()) {
-        const searchWords = search.trim().slice(0, 100).split(/\s+/).slice(0, 6);
-        filter.$or = searchWords.flatMap(word => ([
-            { title: { $regex: escapeRegex(word), $options: 'i' } },
-            { subject: { $regex: escapeRegex(word), $options: 'i' } },
-            { courseCode: { $regex: escapeRegex(word), $options: 'i' } },
-            { description: { $regex: escapeRegex(word), $options: 'i' } }
-        ]));
-    }
+    const searchFilter = buildSearchFilter(search);
+    if (searchFilter) Object.assign(filter, searchFilter);
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
