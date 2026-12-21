@@ -51,6 +51,14 @@ const App = () => {
   const [serverWaking, setServerWaking] = useState(false);
   const [bootKey, setBootKey] = useState(0);
   const handleServerReady = useCallback(() => { setServerWaking(false); setBootKey((k) => k + 1); }, []);
+  // A sleeping server often holds the first request open instead of failing it, so nothing looks "down"
+  // and the page stays empty. If the login check has not answered after a few seconds, show the waiting screen.
+  const [slowAuth, setSlowAuth] = useState(false);
+  useEffect(() => {
+    if (authChecked) { setSlowAuth(false); return undefined; }
+    const t = setTimeout(() => setSlowAuth(true), 4000);
+    return () => clearTimeout(t);
+  }, [authChecked, bootKey]);
 
   const toggleSort = () => setSortByRecent(prev => !prev);
 
@@ -186,7 +194,7 @@ const App = () => {
     return () => clearInterval(interval);
   }, [loggedIn, serverWaking]);
 
-  if (serverWaking) return <ServerWaking onReady={handleServerReady} />;
+  if (serverWaking || (slowAuth && !authChecked)) return <ServerWaking onReady={handleServerReady} />;
 
   const browse = (
   <Dashboard
