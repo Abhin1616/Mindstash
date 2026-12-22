@@ -52,11 +52,11 @@ const App = () => {
   const [bootKey, setBootKey] = useState(0);
   const handleServerReady = useCallback(() => { setServerWaking(false); setBootKey((k) => k + 1); }, []);
   // A sleeping server often holds the first request open instead of failing it, so nothing looks "down"
-  // and the page stays empty. If the login check has not answered after a few seconds, show the waiting screen.
+  // and the page stays empty. If the login check has not answered after 1.5s, show the waiting message.
   const [slowAuth, setSlowAuth] = useState(false);
   useEffect(() => {
     if (authChecked) { setSlowAuth(false); return undefined; }
-    const t = setTimeout(() => setSlowAuth(true), 4000);
+    const t = setTimeout(() => setSlowAuth(true), 1500);
     return () => clearTimeout(t);
   }, [authChecked, bootKey]);
 
@@ -194,7 +194,12 @@ const App = () => {
     return () => clearInterval(interval);
   }, [loggedIn, serverWaking]);
 
-  if (serverWaking || (slowAuth && !authChecked)) return <ServerWaking onReady={handleServerReady} />;
+  // The home page has nothing to show until the login check answers. Show the same card as the waiting
+  // screen, quiet at first, and let the message fade in if the server has not answered after 1.5s.
+  const bootingHome = !authChecked && pathname === '/';
+  if (serverWaking || (slowAuth && !authChecked) || bootingHome) {
+    return <ServerWaking quiet={!serverWaking && !slowAuth} onReady={handleServerReady} />;
+  }
 
   const browse = (
   <Dashboard
